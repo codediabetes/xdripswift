@@ -1,4 +1,10 @@
 "alertsettingsview_screentitle" = "警报";
+"alerts_snooze_high_title" = "高血糖";
+"alerts_snooze_very_high_title" = "非常高血糖";
+"alerts_snooze_low_title" = "低血糖";
+"alerts_snooze_very_low_title" = "极低血糖";
+"alerts_snooze_fast_drop_title" = "快速下降";
+"alerts_snooze_fast_rise_title" = "快速上升";
 "alertssettingsview_screentitle" = "编辑警报";
 "alerts_highalerttitle" = "高血糖警报";
 "alerts_veryhighalerttitle" = "非常高血糖警报";
@@ -24,3 +30,11 @@
 
 /// When fast drop alert rises, this is the start of the text shown in the title of the alert notification, also in alert settings list, for the name of the alert
 "alerts_fastdrop" = "Fast Drop Alarm";
+
+/* Optional one-off sensor expiry reminders. */
+"sensorExpiry.endingSoon" = "传感器即将到期";
+"sensorExpiry.expectedExpiry" = "传感器预计到期";
+"sensorExpiry.hoursBefore" = "到期前小时数";
+"sensorExpiry.hoursHelp" = "请输入 1 到 48 之间的整数小时数。";
+"sensorExpiry.endingSoonBody" = "您的传感器预计将于 %@ 达到使用寿命。";
+"sensorExpiry.expectedExpiryBody" = "您的传感器已达到预计到期时间（%@）。";

@@ -1,5 +1,6 @@
 import Foundation
 import os
+import WatchConnectivity
 
 /// application version
 fileprivate var applicationVersion:String = {
@@ -55,23 +56,48 @@ fileprivate func getDocumentsDirectory() -> URL {
     return paths[0]
 }
 
-/// trace file currently in use, in case tracing needs to be stored on file
-fileprivate var traceFileName:URL?
+/// Trace output is shared by BLE, HealthKit, networking and main-thread callers.
+/// Keep the URL immutable so rotation cannot race its retain/release on another queue.
+/// The lock serializes formatting, appending and rotation as one file operation.
+fileprivate let traceFileName = getDocumentsDirectory().appendingPathComponent(ConstantsTrace.traceFileName + ".0.log")
+fileprivate let traceOutputLock = NSLock()
 
-/// function to be used for logging, takes same parameters as os_log but in a next phase also NSLog can be added, or writing to disk to send later via e-mail ..
-/// - message : the text, same format as in os_log with %{private} and %{public} to either keep variables private or public , for NSLog, only 3 String formatters are suppored "@" for String, "d" for Int, "f" for double.
-/// - log : is the name of the category that will be used in OSLog
-/// - category is the same as used for creating the log (see class ConstantsLog), it's repeated here to use in NSLog
-/// - args : optional list of parameters that will be used. MAXIMUM 10 !
+/// Writes the existing developer trace and optionally offers a typed fact to the consumer log.
 ///
-/// Example
-func trace(_ message: StaticString, log:OSLog, category: String, type: OSLogType, _ args: CVarArg...) {
+/// The developer outputs retain their existing settings, formatting and rotation behavior. Consumer
+/// persistence is evaluated first and independently, so disabling OSLog, NSLog or trace files does not
+/// disable troubleshooting history. The consumer store may suppress routine or repeated operational
+/// facts that do not add support value.
+///
+/// - Parameters:
+///   - message: Developer format string. It may contain private operational data and is never copied
+///     into the consumer history.
+///   - log: OSLog category instance used by the developer output.
+///   - category: Category text retained in NSLog and trace-file output.
+///   - type: Developer log severity.
+///   - troubleshooting: Optional typed, consumer-safe fact. This is the only bridge to the consumer
+///     store. `message`, variadic arguments, URLs and `Error` values never cross that boundary.
+///   - args: Developer formatting arguments, with the existing maximum of ten.
+///
+/// Existing call sites need no changes. A call opts in only when it can construct a safe typed entry.
+func trace(
+    _ message: StaticString,
+    log: OSLog,
+    category: String,
+    type: OSLogType,
+    troubleshooting: TroubleshootingLogEntry? = nil,
+    _ args: CVarArg...
+) {
 
-    // initialize traceFileName if needed
-    if traceFileName ==  nil {
-        traceFileName = getDocumentsDirectory().appendingPathComponent(ConstantsTrace.traceFileName + ".0.log")
+    // A call site must explicitly supply a typed troubleshooting entry. Never derive consumer
+    // text from `message` or `args`: developer traces can contain URLs, identifiers, raw server
+    // responses and other information that is inappropriate for a public support post.
+    if let troubleshooting {
+        TroubleshootingLogStore.shared.record(troubleshooting)
     }
-    guard let traceFileName = traceFileName else {return}
+
+    traceOutputLock.lock()
+    defer { traceOutputLock.unlock() }
     
     // if oslog is enabled in settings, then do os_log
     if UserDefaults.standard.OSLogEnabled {
@@ -190,10 +216,11 @@ func trace(_ message: StaticString, log:OSLog, category: String, type: OSLogType
             let textToWrite = timeStamp + " " + applicationVersion + " " + buildNumber + " " + category + " " + actualMessage + "\n"
             
             if let fileHandle = FileHandle(forWritingAtPath: traceFileName.path) {
+                defer { try? fileHandle.close() }
                 
                 // file already exists, go to end of file and append text
-                fileHandle.seekToEndOfFile()
-                fileHandle.write(textToWrite.data(using: .utf8)!)
+                try fileHandle.seekToEnd()
+                try fileHandle.write(contentsOf: Data(textToWrite.utf8))
                 
             } else {
                 
@@ -210,14 +237,12 @@ func trace(_ message: StaticString, log:OSLog, category: String, type: OSLogType
    
     
     // check if tracefile has reached limit size and if yes rotate the files
-    // NOTE: Changed implementation after TestFlight crash report showing "URL.fileSize.getter + 20".
-    // The old version used the extension fileSize which called FileManager.attributesOfItem(atPath:) - this could
-    // crash if the file was being rotated or removed concurrently (race condition during trace log writes).
-    // Using URL.resourceValues(forKeys:) makes the lookup safe and avoids trapping on transient I/O states.
-    if let resourceValues = try? traceFileName.resourceValues(forKeys: [.fileSizeKey]),
-       let fileSizeInt = resourceValues.fileSize {
+    // Read uncached file metadata under the same lock as appends and rotation.
+    // Changing the metadata API alone cannot make concurrent writes or URL mutation safe.
+    if let attributes = try? FileManager.default.attributesOfItem(atPath: traceFileName.path),
+       let fileSizeInt = attributes[.size] as? NSNumber {
         let maxBytes = UInt64(ConstantsTrace.maximumFileSizeInMB) * 1024 * 1024
-        if UInt64(fileSizeInt) > maxBytes {
+        if fileSizeInt.uint64Value > maxBytes {
             rotateTraceFiles()
         }
     }
@@ -231,7 +256,7 @@ fileprivate func rotateTraceFiles() {
     
     // first check if last trace file exists
     let lastFile = getDocumentsDirectory().appendingPathComponent(ConstantsTrace.traceFileName + "." + (ConstantsTrace.maximumAmountOfTraceFiles - 1).description + ".log")
-    if FileHandle(forWritingAtPath: lastFile.path) != nil {
+    if fileManager.fileExists(atPath: lastFile.path) {
         
         do {
             try fileManager.removeItem(at: lastFile)
@@ -249,7 +274,7 @@ fileprivate func rotateTraceFiles() {
         let file = getDocumentsDirectory().appendingPathComponent(ConstantsTrace.traceFileName + "." + index.description + ".log")
         let newFile = getDocumentsDirectory().appendingPathComponent(ConstantsTrace.traceFileName + "." + (index + 1).description + ".log")
         
-        if FileHandle(forWritingAtPath: file.path) != nil {
+        if fileManager.fileExists(atPath: file.path) {
 
             do {
                 try fileManager.moveItem(at: file, to: newFile)
@@ -260,8 +285,7 @@ fileprivate func rotateTraceFiles() {
         }
     }
     
-    // now set tracefilename to nil, it will be reassigned to correct name, ie the one with index 0, at next usage
-    traceFileName = nil
+    // The active path stays unchanged. The next append creates a new .0 file.
     
 }
 
@@ -274,6 +298,10 @@ class Trace {
     
     /// BluetoothPeripheralManager to use
     private static var bluetoothPeripheralManager: BluetoothPeripheralManager?
+
+    /// `initialize` may be called again as app services are rebuilt. Keep one clear process-start
+    /// marker rather than making a service restart look like a full app relaunch.
+    private static var didRecordTroubleshootingStart = false
     
     private static let paragraphSeperator = "\n===================================================\n"
     
@@ -281,7 +309,8 @@ class Trace {
         
         if let path = Bundle.main.path(forResource: "Info", ofType: "plist") {
             
-            if let createdDate = try! FileManager.default.attributesOfItem(atPath: path)[.creationDate] as? Date {
+            if let attributes = try? FileManager.default.attributesOfItem(atPath: path),
+               let createdDate = attributes[.creationDate] as? Date {
                 
                 return createdDate
                 
@@ -289,7 +318,7 @@ class Trace {
             
         }
         
-        return Date() // Should never execute
+        return Date() // file metadata may be unavailable
         
     }
     
@@ -297,7 +326,8 @@ class Trace {
         
         if let documentsFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).last {
             
-            if let installDate = try! FileManager.default.attributesOfItem(atPath: documentsFolder.path)[.creationDate] as? Date {
+            if let attributes = try? FileManager.default.attributesOfItem(atPath: documentsFolder.path),
+               let installDate = attributes[.creationDate] as? Date {
                 
                 return installDate
                 
@@ -305,7 +335,7 @@ class Trace {
             
         }
         
-        return Date() // Should never execute
+        return Date() // file metadata may be unavailable
         
     }
     
@@ -314,6 +344,17 @@ class Trace {
     static func initialize(coreDataManager: CoreDataManager?) {
         
         self.coreDataManager = coreDataManager
+
+        if !didRecordTroubleshootingStart {
+            didRecordTroubleshootingStart = true
+            trace(
+                "application tracing initialized",
+                log: log,
+                category: ConstantsLog.debuglogging,
+                type: .info,
+                troubleshooting: .standard(.app(.started))
+            )
+        }
         
     }
     
@@ -348,12 +389,12 @@ class Trace {
         // master or follower mode?
         traceInfo.appendStringAndNewLine("\nCGM Data Source: " + (UserDefaults.standard.isMaster ? "Master" : UserDefaults.standard.followerDataSourceType.descriptionForLogging()))
         traceInfo.appendStringAndNewLine("    Measurement unit: " + (UserDefaults.standard.bloodGlucoseUnitIsMgDl ? Texts_Common.mgdl : Texts_Common.mmol))
-        
+
         if UserDefaults.standard.isMaster {
             traceInfo.appendStringAndNewLine("    Upload master values to Nightscout: " + UserDefaults.standard.masterUploadDataToNightscout.description)
             
             if let cgmTransmitterTypeAsString = UserDefaults.standard.cgmTransmitterTypeAsString {
-                traceInfo.appendStringAndNewLine("    Transmitter type: " + cgmTransmitterTypeAsString)
+                traceInfo.appendStringAndNewLine("    Active transmitter type: " + cgmTransmitterTypeAsString)
             }
             
         } else {
@@ -382,10 +423,21 @@ class Trace {
                 traceInfo.appendStringAndNewLine("    Upload Share follower values to Nightscout: " + UserDefaults.standard.followerUploadDataToNightscout.description)
             }
         }
+
+        // BG post-processing can materially change the values shown and exported by xDrip4iOS.
+        // Keep this as a separate section after the complete data-source block. Reuse the same
+        // controlled descriptions as the Activity Log sharing header so an issue report always
+        // shows adjustment, smoothing and five-minute reduction together.
+        traceInfo.appendStringAndNewLine("\nBG post-processing settings:")
+        for processingLine in TroubleshootingLogAppInfo.current().processingLines {
+            traceInfo.appendStringAndNewLine("    " + processingLine)
+        }
         
         traceInfo.appendStringAndNewLine("\nNotifications settings:")
         traceInfo.appendStringAndNewLine("    Show BG in notifications: " + UserDefaults.standard.showReadingInNotification.description)
         traceInfo.appendStringAndNewLine("    Notification interval: " + UserDefaults.standard.notificationInterval.description + " minutes")
+        // report enablement separately because the style is remembered whilst disabled
+        traceInfo.appendStringAndNewLine("    Live Activities enabled: " + UserDefaults.standard.liveActivitiesEnabled.description)
         traceInfo.appendStringAndNewLine("    Live Activity type: " + UserDefaults.standard.liveActivityType.debugDescription)
         traceInfo.appendStringAndNewLine("    Show BG in app badge: " + UserDefaults.standard.showReadingInAppBadge.description)
         traceInfo.appendStringAndNewLine("    Multiply app badge by 10: " + (UserDefaults.standard.bloodGlucoseUnitIsMgDl ? "\(UserDefaults.standard.multipleAppBadgeValueWith10.description) (but not used in mg/dL)" : UserDefaults.standard.multipleAppBadgeValueWith10.description))
@@ -409,7 +461,8 @@ class Trace {
         traceInfo.appendStringAndNewLine("    Show statistics: " + UserDefaults.standard.showStatistics.description)
         traceInfo.appendStringAndNewLine("    Statistics days: " + UserDefaults.standard.daysToUseStatistics.description)
         traceInfo.appendStringAndNewLine("    Time in Range type: " + UserDefaults.standard.timeInRangeType.description)
-        traceInfo.appendStringAndNewLine("    Show HbA1c in mmols/mol: " + UserDefaults.standard.useIFCCA1C.description)
+        traceInfo.appendStringAndNewLine("    Estimated HbA1c: " + UserDefaults.standard.statisticsUseHbA1c.description)
+        traceInfo.appendStringAndNewLine("    GMI/HbA1c to mmols/mol: " + UserDefaults.standard.useIFCCA1C.description)
           
         traceInfo.appendStringAndNewLine("\nNightscout settings:")
         traceInfo.appendStringAndNewLine("    Nightscout enabled: " + UserDefaults.standard.nightscoutEnabled.description)
@@ -445,17 +498,6 @@ class Trace {
             traceInfo.appendStringAndNewLine("    Speak interval: " + UserDefaults.standard.speakInterval.description + " minutes")
         }
         
-        traceInfo.appendStringAndNewLine("\nApple Watch settings:")
-        traceInfo.appendStringAndNewLine("    Show values in complications: " + UserDefaults.standard.showDataInWatchComplications.description)
-        if let agreementDate = UserDefaults.standard.watchComplicationUserAgreementDate {
-            traceInfo.appendStringAndNewLine("    User agreement date: " + agreementDate.toStringForTrace(timeStyle: .short, dateStyle: .medium) + " (" + agreementDate.daysAndHoursAgo(appendAgo: true, forTrace: true) + ")")
-            if let remainingComplicationUserInfoTransfers = UserDefaults.standard.remainingComplicationUserInfoTransfers {
-                traceInfo.appendStringAndNewLine("    Remaining complication updates: " + remainingComplicationUserInfoTransfers.description + " / 50")
-            }
-        } else {
-            traceInfo.appendStringAndNewLine("    User agreement date: nil")
-        }
-                                             
         traceInfo.appendStringAndNewLine("\nCalendar events settings:")
         traceInfo.appendStringAndNewLine("    Create calendar events: " + UserDefaults.standard.createCalendarEvent.description)
         if UserDefaults.standard.createCalendarEvent {
@@ -484,8 +526,8 @@ class Trace {
         traceInfo.appendStringAndNewLine("    OS log enabled: " + UserDefaults.standard.OSLogEnabled.description)
         traceInfo.appendStringAndNewLine("    Suppress unlock payload: " + UserDefaults.standard.suppressUnLockPayLoad.description)
         traceInfo.appendStringAndNewLine("    OS-AID share type: " + UserDefaults.standard.loopShareType.description)
-        traceInfo.appendStringAndNewLine("    OS-AID share every 5 mins?: " + UserDefaults.standard.shareToLoopOnceEvery5Minutes.description)
         traceInfo.appendStringAndNewLine("    LibreLinkUp version: " + (UserDefaults.standard.libreLinkUpVersion?.description ?? "nil"))
+        traceInfo.appendStringAndNewLine("    CareLink version: " + (UserDefaults.standard.careLinkVersion?.description ?? "nil"))
         traceInfo.appendStringAndNewLine("    CAGE max hours: " + UserDefaults.standard.CAGEMaxHours.description + " (default: " + ConstantsHomeView.CAGEDefaultMaxHours.description + ")")
         traceInfo.appendStringAndNewLine("    StandBy night mode enabled: " + UserDefaults.standard.allowStandByHighContrast.description)
         traceInfo.appendStringAndNewLine("    StandBy big numbers enabled: " + UserDefaults.standard.forceStandByBigNumbers.description)
@@ -535,7 +577,12 @@ class Trace {
             traceInfo.appendStringAndNewLine("List of Bluetooth Peripherals:")
             
             for blePeripheral in bLEPeripheralAccessor.getBLEPeripherals() {
-                traceInfo.appendStringAndNewLine("\n    Name: " + blePeripheral.name)
+                // Mark the peripheral currently selected for connection directly in the list. The
+                // following sentence already exposes `shouldconnect`, but the suffix makes the
+                // active CGM device immediately visible when an issue report contains several old
+                // or temporarily disconnected transmitters.
+                let activeDeviceSuffix = blePeripheral.shouldconnect ? " <--- (active CGM device)" : ""
+                traceInfo.appendStringAndNewLine("\n    Name: " + blePeripheral.name + activeDeviceSuffix)
                 traceInfo.appendStringAndNewLine("        Address: " + blePeripheral.address)
                 if let alias = blePeripheral.alias {
                     traceInfo.appendStringAndNewLine("        Alias: " + alias)
@@ -581,8 +628,22 @@ class Trace {
                             
                             traceInfo.appendStringAndNewLine("        Firmware: " + (dexcomG5.firmwareVersion?.description ?? "nil"))
                             
-                            traceInfo.appendStringAndNewLine("        Use With Other App: " + dexcomG5.useOtherApp.description)
+                            traceInfo.appendStringAndNewLine("        Connection mode: " + TroubleshootingDexcomConnectionMode(useOtherApp: dexcomG5.useOtherApp).name)
+
+                            let bluetoothSlot = dexcomG5.effectiveDexcomG6BluetoothSlot()
+                            traceInfo.appendStringAndNewLine(
+                                "        Bluetooth channel: "
+                                    + TroubleshootingDexcomBluetoothChannel(bluetoothSlot).name
+                                    + " (0x"
+                                    + String(format: "%02X", bluetoothSlot.rawValue)
+                                    + ")"
+                            )
                             
+                            for line in DirectWatchSettings.diagnosticLines(transmitterID: blePeripheral.transmitterId, family: .g6,
+                                                                           reachable: WCSession.isSupported() && WCSession.default.isReachable) {
+                                traceInfo.appendStringAndNewLine("        " + line)
+                            }
+
                             traceInfo.appendStringAndNewLine("        Is Anubis?: " + dexcomG5.isAnubis.description)
                             
                             traceInfo.appendStringAndNewLine("        Last reset: " + (dexcomG5.lastResetTimeStamp?.toStringForTrace(timeStyle: .short, dateStyle: .medium) ?? "nil") + " (" + (dexcomG5.lastResetTimeStamp?.daysAndHoursAgo(appendAgo: true, forTrace: true) ?? "nil") + ")")
@@ -590,6 +651,7 @@ class Trace {
                             // if needed additional specific info can be added
                             traceInfo.appendStringAndNewLine("        Voltage A: " + dexcomG5.voltageA.description + "0mV")
                             traceInfo.appendStringAndNewLine("        Voltage B: " + dexcomG5.voltageB.description + "0mV")
+                            traceInfo.appendStringAndNewLine("        Battery status: " + DexcomBatteryStatus(voltageB: Int(dexcomG5.voltageB), family: .g5).rawValue)
                             
                         }
                         
@@ -609,11 +671,12 @@ class Trace {
                             
                         }
                         
+                    case .Libre3Type:
+                        traceInfo.appendStringAndNewLine("        Type: " + (blePeripheral.libre3?.productName ?? "Libre 3/3 Plus"))
                     case .Libre2Type:
                         if blePeripheral.libre2 != nil {
                             
                             traceInfo.appendStringAndNewLine("        Type: " + bluetoothPeripheralType.rawValue)
-                            traceInfo.appendStringAndNewLine("    Smooth Libre readings: " + UserDefaults.standard.smoothLibreValues.description)
                             
                         }
                         
@@ -621,6 +684,10 @@ class Trace {
                         if blePeripheral.libre2heartbeat != nil {
                             
                             traceInfo.appendStringAndNewLine("        Type: " + bluetoothPeripheralType.rawValue)
+                            // Report this device's saved choice; an existing connection may still use
+                            // the previous mode until it reconnects, as recorded in the session trace.
+                            let subscriptions = GenericHeartbeatSettings.load(blePeripheral.address).mode
+                            traceInfo.appendStringAndNewLine("        Heartbeat subscriptions (configured): " + subscriptions.logDescription)
                             
                         }
                         
@@ -639,13 +706,66 @@ class Trace {
                         }
 
                     case .DexcomG7Type:
-                        if blePeripheral.dexcomG7 != nil {
+                        if let dexcomG7 = blePeripheral.dexcomG7 {
                             
                             traceInfo.appendStringAndNewLine("        Type: " + bluetoothPeripheralType.rawValue)
+                            traceInfo.appendStringAndNewLine("        Sensor start date: " + (dexcomG7.sensorStartDate?.toStringForTrace(timeStyle: .short, dateStyle: .medium) ?? "nil") + " (" + (dexcomG7.sensorStartDate?.daysAndHoursAgo(appendAgo: true, forTrace: true) ?? "nil") + ")")
+                            traceInfo.appendStringAndNewLine("        Sensor status: " + (dexcomG7.sensorStatus ?? "nil"))
                             
-                            traceInfo.appendStringAndNewLine("        15-day G7: " + (blePeripheral.name.startsWith("DXCM") ? UserDefaults.standard.is15DayDexcomG7.description : "n/a (not a G7)"))
+                            traceInfo.appendStringAndNewLine(
+                                "        Sensor lifetime: "
+                                    + DexcomG7SensorLifetime.diagnosticDescription(
+                                        dexcomG7.sensorSessionLength?.doubleValue
+                                    )
+                            )
+                            // Include the complete saved applicator scan beside the Bluetooth
+                            // diagnostics. This allows an issue report to confirm which physical
+                            // sensor was scanned and whether its printed dates were decoded
+                            // correctly. These dates contain no time of day, so UTC formatting
+                            // preserves the exact calendar day printed on the applicator.
+                            traceInfo.appendStringAndNewLine("        Sensor code: " + (dexcomG7.sensorCode ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Sensor lot: " + (dexcomG7.sensorLotNumber ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Sensor serial: " + (dexcomG7.sensorSerialNumber ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Product identifier: " + (dexcomG7.sensorProductIdentifier ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Manufacture date: " + (dexcomG7.sensorManufactureDate?.toDateOnlyStringForTrace() ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Expiry date: " + (dexcomG7.sensorExpirationDate?.toDateOnlyStringForTrace() ?? "nil"))
+                            // Include saved protocol diagnostics even when they have not arrived yet.
+                            // Explicit nil and zero values make issue reports show whether the sensor
+                            // answered. The applicator code is included above because it is now part
+                            // of the requested saved-sensor diagnostics.
+                            traceInfo.appendStringAndNewLine("        Firmware: " + (dexcomG7.firmwareVersion ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Firmware build: " + (dexcomG7.firmwareBuildVersion?.stringValue ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Version code: " + (dexcomG7.firmwareVersionCode?.stringValue ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Battery protocol status: " + dexcomG7.batteryStatus.description)
+                            traceInfo.appendStringAndNewLine("        Voltage A: " + DexcomBatteryStatus.millivolts(fromRawVoltage: Int(dexcomG7.voltageA)).description + " mV")
+                            traceInfo.appendStringAndNewLine("        Voltage B: " + DexcomBatteryStatus.millivolts(fromRawVoltage: Int(dexcomG7.voltageB)).description + " mV")
+                            traceInfo.appendStringAndNewLine("        Battery resistance: " + dexcomG7.batteryResist.description)
+                            traceInfo.appendStringAndNewLine("        Battery last read: " + (dexcomG7.batteryLastReadDate?.toStringForTrace(timeStyle: .short, dateStyle: .medium) ?? "nil"))
+                            traceInfo.appendStringAndNewLine("        Battery classification: " + DexcomBatteryStatus(voltageB: Int(dexcomG7.voltageB), family: .g7).rawValue)
+                            traceInfo.appendStringAndNewLine("        Connection mode: " + TroubleshootingDexcomConnectionMode(useOtherApp: dexcomG7.useOtherApp).name)
+
+                            let bluetoothSlot = dexcomG7.effectiveDexcomG7BluetoothSlot()
+                            traceInfo.appendStringAndNewLine(
+                                "        Bluetooth channel: "
+                                    + TroubleshootingDexcomBluetoothChannel(bluetoothSlot).name
+                                    + " (0x"
+                                    + String(format: "%02X", bluetoothSlot.rawValue)
+                                    + ")"
+                            )
+                            for line in DirectWatchSettings.diagnosticLines(transmitterID: blePeripheral.transmitterId, family: .g7,
+                                                                           reachable: WCSession.isSupported() && WCSession.default.isReachable) {
+                                traceInfo.appendStringAndNewLine("        " + line)
+                            }
                         }
-                        
+
+                    case .MedtrumTouchCareNanoType:
+                        if let medtrumNano = blePeripheral.medtrumTouchCareNano {
+
+                            traceInfo.appendStringAndNewLine("        Type: " + bluetoothPeripheralType.rawValue)
+                            if let firmware = medtrumNano.firmware {
+                                traceInfo.appendStringAndNewLine("        Firmware: " + firmware)
+                            }
+                        }
                     }
                 }
                 

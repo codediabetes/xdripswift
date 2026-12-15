@@ -1,5 +1,6 @@
 "common_Ok" = "OK";
 "common_cancel" = "Avbryt";
+"common_close" = "Stäng";
 "common_mgdl" = "mg/dL";
 "common_mmol" = "mmol/L";
 "common_bloodglucoseunit" = "Blodglukosvärde";
@@ -14,6 +15,9 @@
 "common_minute" = "min";
 "common_day" = "dag";
 "common_days" = "dagar";
+"common_landscape_showAGPChartData" = "Visa data i AGP-diagrammet:";
+"common_landscape_comparisonDays" = "%d dagar";
+"common_landscape_comparisonNone" = "Ingen";
 "common_today" = "Idag";
 "common_week" = "vecka";
 "common_hourshort" = "h";
@@ -29,7 +33,6 @@
 "white" = "vit";
 "yellow" = "gul";
 "name" = "Namn";
-"WiFi" = "Wi-Fi";
 "on" = "På";
 "off" = "Av";
 "delete" = "Radera";
@@ -43,7 +46,11 @@
 "common_statistics_inRange" = "Normalvärde";
 "common_statistics_high" = "Högt";
 "common_statistics_average" = "Medel";
-"common_statistics_a1c" = "HbA1c";
+"common_statistics_gmiTrend" = "GMI-trend";
+"common_statistics_threeDay" = "Var tredje dag";
+"common_statistics_weekly" = "Veckovis";
+"common_statistics_daily" = "Dagligen";
+"common_statistics_gmi" = "GMI";
 "common_statistics_cv" = "CV";
 
 "common_dontshowagain" = "Visa inte igen";
@@ -57,3 +64,30 @@
 
 /// the words in user range
 "common_statistics_userRange" = "User Range";
+
+// Local therapy accessibility
+"therapy.estimatedIOB" = "Uppskattat aktivt insulin";
+"therapy.estimatedCOB" = "Uppskattade aktiva kolhydrater";
+
+/* Actions for leaving an editor with unsaved changes. */
+"common_unsavedChanges" = "Osparade ändringar";
+"common_save" = "Spara";
+"common_discardChanges" = "Kasta ändringar";
+"common_back" = "Tillbaka";
+
+// Live Activity sensor warm-up
+"common_sensorWarmingUp" = "Sensorn värmer upp";
+"common_sensorWarmupUntilFormat" = "Till %@";
+"common_sensorWarmupComplete" = "Uppvärmning klar";
+"common_sensorWaitingForReading" = "Väntar på första mätvärdet…";
+
+"common_statistics_a1c" = "HbA1c";
+
+"common_statistics_estimatedA1c" = "Beräknat HbA1c";
+
+/* Switch title when the surrounding screen or section identifies the feature */
+"common_enable" = "Aktivera";
+
+/* Status label, including Direct to Watch in Advanced Settings. */
+"common_enabled" = "Aktiverat";
+"common_disabled" = "Inaktiverad";

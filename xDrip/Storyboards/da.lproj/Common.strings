@@ -1,5 +1,6 @@
 "common_Ok" = "OK";
 "common_cancel" = "Cancel";
+"common_close" = "Luk";
 "common_mgdl" = "mg/dL";
 "common_mmol" = "mmol/L";
 "common_bloodglucoseunit" = "Blood Glucose Unit";
@@ -14,6 +15,9 @@
 "common_minute" = "min";
 "common_day" = "day";
 "common_days" = "days";
+"common_landscape_showAGPChartData" = "Vis data i AGP-grafen:";
+"common_landscape_comparisonDays" = "%d dage";
+"common_landscape_comparisonNone" = "Ingen";
 "common_today" = "Today";
 "common_week" = "week";
 "common_hourshort" = "h";
@@ -22,14 +26,13 @@
 "warning" ="Warning!";
 "update" = "Edit";
 "add" = "Add";
-"yes" = "Yes";
+"yes" = "Ja";
 "no" = "No";
 "red" = "red";
 "green" = "green";
 "white" = "white";
 "yellow" = "yellow";
 "name" = "Name";
-"WiFi" = "WiFi";
 "on" = "On";
 "off" = "Off";
 "delete" = "Delete";
@@ -43,7 +46,11 @@
 "common_statistics_inRange" = "In Range";
 "common_statistics_high" = "High";
 "common_statistics_average" = "Average";
-"common_statistics_a1c" = "HbA1c";
+"common_statistics_gmiTrend" = "GMI-tendens";
+"common_statistics_threeDay" = "Hver 3. dag";
+"common_statistics_weekly" = "Ugentligt";
+"common_statistics_daily" = "Dagligt";
+"common_statistics_gmi" = "GMI";
 "common_statistics_cv" = "CV";
 "common_dontshowagain" = "Don't Show Again";
 
@@ -56,3 +63,30 @@
 
 /// the words in user range
 "common_statistics_userRange" = "User Range";
+
+// Local therapy accessibility
+"therapy.estimatedIOB" = "Anslået aktivt insulin";
+"therapy.estimatedCOB" = "Anslåede aktive kulhydrater";
+
+/* Actions for leaving an editor with unsaved changes. */
+"common_unsavedChanges" = "Ikke-gemte ændringer";
+"common_save" = "Gem";
+"common_discardChanges" = "Kassér ændringer";
+"common_back" = "Tilbage";
+
+// Live Activity sensor warm-up
+"common_sensorWarmingUp" = "Sensor varmer op";
+"common_sensorWarmupUntilFormat" = "Indtil %@";
+"common_sensorWarmupComplete" = "Opvarmning fuldført";
+"common_sensorWaitingForReading" = "Venter på første måling…";
+
+"common_statistics_a1c" = "HbA1c";
+
+"common_statistics_estimatedA1c" = "Estimeret HbA1c";
+
+/* Switch title when the surrounding screen or section identifies the feature */
+"common_enable" = "Aktivér";
+
+/* Status label, including Direct to Watch in Advanced Settings. */
+"common_enabled" = "Aktiveret";
+"common_disabled" = "Deaktiveret";

@@ -1,4 +1,10 @@
 "alertsettingsview_screentitle" = "Alerte";
+"alerts_snooze_high_title" = "Valeur haute";
+"alerts_snooze_very_high_title" = "Valeur très haute";
+"alerts_snooze_low_title" = "Valeur faible";
+"alerts_snooze_very_low_title" = "Valeur très faible";
+"alerts_snooze_fast_drop_title" = "Chute rapide";
+"alerts_snooze_fast_rise_title" = "Augmentation rapide";
 "alertssettingsview_screentitle" = "Editer l'alerte";
 "alerts_highalerttitle" = "Valeur haute";
 "alerts_veryhighalerttitle" = "Valeur très haute";
@@ -19,3 +25,10 @@
 "alertWhenBelowValue" = "Que si inf à";
 "alertWhenAboveValue" = "Que si sup à";
 
+/* Optional one-off sensor expiry reminders. */
+"sensorExpiry.endingSoon" = "Fin prochaine du capteur";
+"sensorExpiry.expectedExpiry" = "Expiration prévue du capteur";
+"sensorExpiry.hoursBefore" = "Heures avant expiration";
+"sensorExpiry.hoursHelp" = "Saisissez un nombre entier de 1 à 48 heures.";
+"sensorExpiry.endingSoonBody" = "Votre capteur devrait atteindre la fin de sa durée de vie le %@.";
+"sensorExpiry.expectedExpiryBody" = "Votre capteur a atteint son expiration prévue (%@).";

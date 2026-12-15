@@ -1,4 +1,10 @@
 "alertsettingsview_screentitle" = "Alarms";
+"alerts_snooze_high_title" = "Høj";
+"alerts_snooze_very_high_title" = "Meget høj";
+"alerts_snooze_low_title" = "Lav";
+"alerts_snooze_very_low_title" = "Meget lav";
+"alerts_snooze_fast_drop_title" = "Hurtigt fald";
+"alerts_snooze_fast_rise_title" = "Hurtig stigning";
 "alertssettingsview_screentitle" = "Edit Alarm";
 "alerts_highalerttitle" = "High Alarm";
 "alerts_veryhighalerttitle" = "Very High Alarm";
@@ -16,3 +22,11 @@
 "confirmdeletionalert" = "Delete Alarm?";
 "alerts_fastdrop" = "Fast Drop Alarm";
 "alerts_fastrise" = "Fast Rise Alarm";
+
+/* Optional one-off sensor expiry reminders. */
+"sensorExpiry.endingSoon" = "Sensoren udløber snart";
+"sensorExpiry.expectedExpiry" = "Forventet sensorudløb";
+"sensorExpiry.hoursBefore" = "Timer før udløb";
+"sensorExpiry.hoursHelp" = "Indtast et helt antal timer fra 1 til 48.";
+"sensorExpiry.endingSoonBody" = "Din sensor forventes at nå slutningen af sin levetid den %@.";
+"sensorExpiry.expectedExpiryBody" = "Din sensor har nået sit forventede udløb (%@).";

@@ -6,60 +6,351 @@
 //  Copyright © 2024 Johan Degraeve. All rights reserved.
 //
 
+import Combine
+import CoreData
 import Foundation
 import OSLog
 import WatchConnectivity
 import WidgetKit
 
-final class WatchManager: NSObject, ObservableObject {
+// WatchConnectivity delegate callbacks can trigger async AGP generation
+// mutable watch payloads are still committed back on the main queue
+final class WatchManager: NSObject, ObservableObject, @unchecked Sendable {
+    /// Returns only identities confirmed in the phone's persistent glucose store.
+    var importDirectWatchReadings: (([DirectWatchReading]) -> [String])?
+    private var directWatchObservers: [NSObjectProtocol] = []
+    private var lastWatchUploadStatus: [DirectWatchUploadService: DirectWatchUploadServiceStatus] = [:]
+    private static let directWatchUploadSettingsKeys: [UserDefaults.Key] = [
+        .nightscoutUrl, .nightscoutPort, .nightscoutAPIKey, .nightscoutToken, .nightscoutUseSchedule, .nightscoutSchedule,
+        .nightscoutEnabled, .masterUploadDataToNightscout,
+        .uploadReadingstoDexcomShare, .dexcomShareAccountName, .dexcomSharePassword, .dexcomShareUploadSerialNumber,
+        .useUSDexcomShareurl, .dexcomShareUploadUseSchedule, .dexcomShareUploadSchedule, .isMaster
+    ]
+    private var directWatchConfigurationSendScheduled = false
+    private var directWatchConfigurationHasPublished = false
+
     // MARK: - private properties
-    
+
     /// a watch connectivity session instance
-    private var session: WCSession
-    
+    private let session: WCSession
+
+    // Only the configuration sender's serial queue accesses this transfer. Replace obsolete
+    // queued setup snapshots, while leaving reading acknowledgements and log requests alone.
+    private var configurationTransfer: WCSessionUserInfoTransfer?
+    private lazy var configurationSender = DirectWatchConfigurationSender { [weak self] payload, changed in
+        guard let self, self.session.activationState == .activated else { return false }
+        if changed {
+            self.configurationTransfer?.cancel()
+            self.configurationTransfer = self.session.transferUserInfo(payload)
+        }
+        if self.session.isReachable {
+            self.session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+        }
+        return true
+    }
+
+    /// prevents duplicate activate calls while WatchConnectivity is already processing one
+    private let sessionActivationLock = NSLock()
+    private var sessionActivationRequested = false
+
     /// a BgReadingsAccessor instance
     private var bgReadingsAccessor: BgReadingsAccessor
-    
+
+    /// a SensorsAccessor instance
+    private var sensorsAccessor: SensorsAccessor
+
     /// a coreDataManager instance (must be passed from RVC in the initializer)
     private var coreDataManager: CoreDataManager
-    
+
     /// NightscoutSyncManager instance
     private var nightscoutSyncManager: NightscoutSyncManager
-    
-    /// hold the current watch state model
-    private var watchState = WatchState()
-    
+
+    /// Statistics manager used to build compact AGP backgrounds for the Watch chart
+    private var statisticsManager: StatisticsManager
+
+    /// hold the current watch status model
+    private var status = WatchStatus()
+
+    /// hold the current watch BG readings model
+    private var bgReadings = WatchBgReadings()
+
+    /// hold the current AGP chart background model
+    private var agp = WatchAGP()
+
     /// keep track of when we last forced a complication update from within the code
     private var lastForcedComplicationUpdateTimeStamp: Date = .distantPast
-    
+
+    /// Sends CareLink connection and pump-status transitions without waiting for the next glucose reading.
+    private var careLinkStatusObserver: AnyCancellable?
+
     /// for logging
     private var log = OSLog(subsystem: ConstantsLog.subSystem, category: ConstantsLog.categoryWatchManager)
-    
+
     // MARK: - intializer
-    
+
     init(coreDataManager: CoreDataManager, nightscoutSyncManager: NightscoutSyncManager, session: WCSession = .default) {
         // set coreDataManager and bgReadingsAccessor
         self.coreDataManager = coreDataManager
         self.bgReadingsAccessor = BgReadingsAccessor(coreDataManager: coreDataManager)
+        self.sensorsAccessor = SensorsAccessor(coreDataManager: coreDataManager)
         self.nightscoutSyncManager = nightscoutSyncManager
-        
+        self.statisticsManager = StatisticsManager(coreDataManager: coreDataManager)
+
         self.session = session
-        
+
         super.init()
-        
+
         if WCSession.isSupported() {
             session.delegate = self
-            session.activate()
+            activateSessionIfNeeded()
         }
-        
+
         // add observer to sync to the watch once the device status was updated
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.nightscoutDeviceStatusWasUpdated.rawValue, options: .new, context: nil)
-        
-        processWatchState(forceComplicationUpdate: false)
+        for key in Self.directWatchUploadSettingsKeys {
+            UserDefaults.standard.addObserver(self, forKeyPath: key.rawValue, options: .new, context: nil)
+        }
+
+        careLinkStatusObserver = CareLinkAccountState.shared.$snapshot
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard UserDefaults.standard.followerDataSourceType == .careLink else { return }
+                self?.processWatchUpdate(updateTypes: [.status], forceComplicationUpdate: false)
+            }
+
+        // Alarm edits must reach an offline-capable Watch without waiting for a new reading.
+        // Inspect saved objects on their context's queue, then build the value snapshot on main.
+        directWatchObservers.append(NotificationCenter.default.addObserver(forName: .NSManagedObjectContextDidSave, object: nil, queue: nil) { [weak self] notification in
+            let keys = [NSInsertedObjectsKey, NSUpdatedObjectsKey, NSDeletedObjectsKey]
+            let objects = keys.flatMap { notification.userInfo?[$0] as? Set<NSManagedObject> ?? [] }
+            guard objects.contains(where: { $0 is AlertEntry }) else { return }
+            DispatchQueue.main.async { self?.sendDirectWatchConfiguration() }
+        })
+        processWatchUpdate(updateTypes: [.status, .bgReadings], forceComplicationUpdate: false)
+        directWatchObservers.append(NotificationCenter.default.addObserver(forName: DirectWatchSettings.changed, object: nil, queue: .main) { [weak self] _ in self?.sendDirectWatchConfiguration() })
+        directWatchObservers.append(NotificationCenter.default.addObserver(forName: DirectWatchUploadSettings.changed, object: nil, queue: .main) { [weak self] _ in
+            DirectWatchSettings.advanceRevision()
+            self?.sendDirectWatchConfiguration()
+        })
+        directWatchObservers.append(NotificationCenter.default.addObserver(forName: DirectWatchSettings.requestLogs, object: nil, queue: .main) { [weak self] notification in
+            let requestID = notification.userInfo?[DirectWatchSettings.logRequestIDKey] as? String
+            guard let self, self.session.activationState == .activated else {
+                DirectWatchSettings.recordLogRequest(queued: false, requestID: requestID)
+                return
+            }
+            var payload: [String: Any] = ["directWatchRequestLogs": true]
+            payload[DirectWatchSettings.logRequestIDKey] = requestID
+            let request = DirectWatchCompatibility.outgoing(payload)
+            DirectWatchSettings.recordLogRequest(queued: true, requestID: requestID)
+            if self.session.isReachable, let requestID {
+                self.requestReportLog(requestID: requestID, deadline: ProcessInfo.processInfo.systemUptime + DirectWatchLogReply.requestTimeout)
+            } else if self.session.isReachable {
+                self.session.sendMessage(request, replyHandler: nil, errorHandler: { _ in self.session.transferUserInfo(request) })
+            } else { self.session.transferUserInfo(request) }
+        })
     }
-    
+
+    private func requestReportLog(requestID: String, deadline: TimeInterval, data: Data = Data(), totalBytes: Int? = nil) {
+        guard ProcessInfo.processInfo.systemUptime < deadline else { return }
+        let payload: [String: Any] = ["directWatchRequestLogs": true, DirectWatchLogReply.requestIDKey: requestID,
+                                      DirectWatchLogReply.offsetKey: data.count]
+        session.sendMessage(DirectWatchCompatibility.outgoing(payload), replyHandler: { [weak self] reply in
+            guard let self else { return }
+            guard let assembled = DirectWatchLogReply.append(reply, requestID: requestID, to: data, totalBytes: totalBytes) else {
+                DispatchQueue.main.async { DirectWatchSettings.recordLogRequest(queued: false, requestID: requestID) }
+                return
+            }
+            if assembled.data.count == assembled.totalBytes {
+                self.importDirectWatchLog(assembled.data, requestID: requestID)
+            } else {
+                self.requestReportLog(requestID: requestID, deadline: deadline, data: assembled.data, totalBytes: assembled.totalBytes)
+            }
+        }, errorHandler: { [weak self] _ in
+            // An older or unreachable Watch can still provide a queued file for manual sharing.
+            let fallback: [String: Any] = ["directWatchRequestLogs": true, DirectWatchLogReply.requestIDKey: requestID]
+            self?.session.transferUserInfo(DirectWatchCompatibility.outgoing(fallback))
+        })
+    }
+
+    private func importDirectWatchLog(_ data: Data, requestID: String?) {
+        do {
+            guard !data.isEmpty, data.count <= DirectWatchLogReply.maximumBytes else { throw CocoaError(.fileReadCorruptFile) }
+            try data.write(to: DirectWatchSettings.receivedLogURL, options: .atomic)
+            DispatchQueue.main.async { DirectWatchSettings.recordLogsReceived(requestID: requestID, data: data) }
+        } catch {
+            DispatchQueue.main.async { DirectWatchSettings.recordLogRequest(queued: false, requestID: requestID) }
+            trace("Direct to Watch log import failed: %{public}@", log: log, category: ConstantsLog.categoryWatchManager, type: .error, error.localizedDescription)
+        }
+    }
+
+    private func sendDirectWatchConfiguration() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.sendDirectWatchConfiguration() }
+            return
+        }
+        guard !directWatchConfigurationSendScheduled else { return }
+        directWatchConfigurationSendScheduled = true
+        // Sensor reconciliation can stop and recreate the internal sensor synchronously.
+        // Publish its settled state on the next main-queue turn, not the intermediate nil.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.directWatchConfigurationSendScheduled = false
+            self.publishDirectWatchConfiguration()
+        }
+    }
+
+    private func publishDirectWatchConfiguration() {
+        guard session.activationState == .activated else { return }
+        if !directWatchConfigurationHasPublished {
+            // Invalidate snapshots still queued from the previous phone process, including
+            // suspension messages emitted by older builds during sensor reconciliation.
+            DirectWatchSettings.advanceRevision()
+            directWatchConfigurationHasPublished = true
+        }
+        var configuration = DirectWatchSettings.configuration
+        var unavailableReason: String?
+        let activeSensorStart = sensorsAccessor.fetchActiveSensor()?.startDate
+        if var current = configuration {
+            let selected = BLEPeripheralAccessor(coreDataManager: coreDataManager).getBLEPeripherals().first { $0.shouldconnect && $0.transmitterId == current.transmitterID }
+            let g6 = selected?.dexcomG5
+            let g7 = selected?.dexcomG7
+            // Keep the saved setup so collection can resume when its source is available.
+            if !UserDefaults.standard.isMaster { unavailableReason = TextsDirectWatch.masterRequired }
+            else if current.transmitterFamily == .g6 && g6 == nil { unavailableReason = TextsDirectWatch.g6Mismatch }
+            else if current.transmitterFamily == .g7 && g7 == nil { unavailableReason = TextsDirectWatch.g7Mismatch }
+            else if current.transmitterFamily == .g7 && g7?.useOtherApp == true { unavailableReason = TextsDirectWatch.primaryRequired }
+            else if current.transmitterFamily == .g6 && selected?.webOOPEnabled != true { unavailableReason = TextsDirectWatch.nativeG6Required }
+            else if current.transmitterFamily == .g7 && (g7?.sensorCode?.count != 4 || g7?.sensorCode?.allSatisfy(\.isNumber) != true) { unavailableReason = TextsDirectWatch.pairingCodeRequired }
+            else if (g6?.effectiveDexcomG6BluetoothSlot().rawValue ?? g7?.effectiveDexcomG7BluetoothSlot().rawValue) == current.slot { unavailableReason = TextsDirectWatch.slotsConflict }
+            else if current.slot == 3 && current.transmitterFamily == .g6 && g6?.isAnubis != true { unavailableReason = TextsDirectWatch.anubisRequired }
+            else if activeSensorStart == nil { unavailableReason = TextsDirectWatch.noActiveSensor }
+            current.sensorStartDate = activeSensorStart ?? current.sensorStartDate
+            if current.transmitterFamily == .g7 { current.pairingCode = g7?.sensorCode }
+            current.isMgDl = UserDefaults.standard.bloodGlucoseUnitIsMgDl
+            current.low = UserDefaults.standard.lowMarkValue
+            current.high = UserDefaults.standard.highMarkValue
+            let entries = AlertEntriesAccessor(coreDataManager: coreDataManager)
+            let types = AlertTypesAccessor(coreDataManager: coreDataManager)
+            func schedule(_ kind: AlertKind) -> [DirectWatchAlertEntry] {
+                entries.getAllEntries(forAlertKind: kind, alertTypesAccessor: types).map {
+                    DirectWatchAlertEntry(startMinute: Int($0.start), threshold: Double($0.value))
+                }
+            }
+            current.urgentLowSchedule = schedule(.verylow)
+            current.lowSchedule = schedule(.low)
+            if unavailableReason == nil && current != configuration {
+                DirectWatchSettings.save(current)
+                return
+            }
+            configuration = unavailableReason == nil ? current : nil
+        }
+        if UserDefaults.standard.string(forKey: DirectWatchSettings.unavailableReasonKey) != unavailableReason {
+            trace("Direct to Watch availability: %{public}@", log: log, category: ConstantsLog.categoryWatchManager, type: .info, unavailableReason ?? "ready")
+            // Availability transitions must also be ordered, so a delayed suspension cannot
+            // override a newer ready configuration received through another WCSession channel.
+            DirectWatchSettings.advanceRevision()
+        }
+        UserDefaults.standard.set(unavailableReason, forKey: DirectWatchSettings.unavailableReasonKey)
+        DirectWatchSettings.resetTestingOverridesIfCollectionUnavailable()
+        var payload: [String: Any] = ["directWatchEnabled": configuration != nil,
+                                      "directWatchConfigured": DirectWatchSettings.configuration != nil,
+                                      "directWatchCollectionViewAvailable": configuration != nil,
+                                      "directWatchRevision": UserDefaults.standard.double(forKey: DirectWatchSettings.revisionKey),
+                                      "directWatchPhoneSyncDisabled": DirectWatchSettings.readingImportBlocked,
+                                      "directWatchPhonePaused": DirectWatchSettings.configuration.map { DirectWatchSettings.phoneIsPaused($0.transmitterID) } ?? false]
+        payload.merge(DirectWatchSettings.collectionControl?.payload ?? [:], uniquingKeysWith: { _, new in new })
+        if let unavailableReason { payload["directWatchUnavailableReason"] = unavailableReason }
+        if let configuration, let data = try? JSONEncoder().encode(configuration) { payload["directWatchConfiguration"] = data }
+        let defaults = UserDefaults.standard
+        let cloudUploadEnabled = DirectWatchSettings.configuration != nil
+            && defaults.bool(forKey: DirectWatchUploadSettings.enabledKey)
+        // Only queue readings collected since both the switch and the service became available.
+        let masterEnabledSince = defaults.object(forKey: DirectWatchUploadSettings.enabledSinceKey) as? Date ?? .distantPast
+        payload[DirectWatchUploadSettings.enabledKey] = cloudUploadEnabled
+
+        let destination = DirectWatchNightscoutConfiguration.normalizedDestination(
+            defaults.nightscoutUrl?.trimmingCharacters(in: .whitespacesAndNewlines), port: defaults.nightscoutPort)
+        let apiKey = defaults.nightscoutAPIKey?.trimmingCharacters(in: .whitespacesAndNewlines).toNilIfLength0()
+        let token = defaults.nightscoutToken?.trimmingCharacters(in: .whitespacesAndNewlines).toNilIfLength0()
+        let nightscoutReady = defaults.dataFlowPolicy.exportsGlucoseToNightscout && destination != nil && (apiKey != nil || token != nil)
+        let nightscoutSince = providerEnabledSince(DirectWatchUploadSettings.nightscoutEnabledSinceKey,
+                                                   eligible: nightscoutReady)
+        let nightscout = DirectWatchNightscoutConfiguration(version: DirectWatchNightscoutConfiguration.version,
+            revision: defaults.double(forKey: DirectWatchSettings.revisionKey), enabled: cloudUploadEnabled && nightscoutReady,
+            destination: destination, schedule: defaults.nightscoutUseSchedule ? defaults.nightscoutSchedule : nil,
+            enabledSince: max(masterEnabledSince, nightscoutSince))
+        if let data = try? JSONEncoder().encode(nightscout) { payload[DirectWatchUploadSettings.nightscoutConfigurationKey] = data }
+        let credentials = DirectWatchNightscoutCredentials(secretHash: apiKey?.sha1(), token: token)
+        if nightscout.enabled, let data = try? JSONEncoder().encode(credentials) { payload[DirectWatchUploadSettings.nightscoutCredentialsKey] = data }
+
+        let username = defaults.dexcomShareAccountName?.trimmingCharacters(in: .whitespacesAndNewlines).toNilIfLength0()
+        let password = defaults.dexcomSharePassword?.toNilIfLength0()
+        let serialNumber = defaults.dexcomShareUploadSerialNumber?.trimmingCharacters(in: .whitespacesAndNewlines).toNilIfLength0()
+        let shareBaseURL = defaults.useUSDexcomShareurl ? ConstantsDexcomShare.usBaseShareUrl : ConstantsDexcomShare.globalBaseShareUrl
+        let shareReady = defaults.uploadReadingstoDexcomShare && defaults.isMaster
+            && username != nil && password != nil && serialNumber != nil
+        let shareSince = providerEnabledSince(DirectWatchUploadSettings.dexcomShareEnabledSinceKey,
+                                              eligible: shareReady)
+        let share = DirectWatchDexcomShareConfiguration(version: DirectWatchDexcomShareConfiguration.version,
+            revision: defaults.double(forKey: DirectWatchSettings.revisionKey), enabled: cloudUploadEnabled && shareReady,
+            baseURL: shareReady ? shareBaseURL : nil, username: username, serialNumber: serialNumber,
+            schedule: defaults.dexcomShareUploadUseSchedule ? defaults.dexcomShareUploadSchedule : nil,
+            enabledSince: max(masterEnabledSince, shareSince))
+        if let data = try? JSONEncoder().encode(share) { payload[DirectWatchUploadSettings.dexcomShareConfigurationKey] = data }
+        if share.enabled, let username, let password,
+           let data = try? JSONEncoder().encode(DirectWatchDexcomShareCredentials(username: username, password: password)) {
+            payload[DirectWatchUploadSettings.dexcomShareCredentialsKey] = data
+        }
+        payload = DirectWatchCompatibility.outgoing(payload)
+        // Device crash reports show updateApplicationContext blocking inside WCSession's
+        // synchronous applicationContext getter until iOS kills the main thread. Use the
+        // existing queued-message receiver instead, with revisions still ordering snapshots.
+        // Build the payload on main, where its Core Data inputs belong, then send only values.
+        configurationSender.enqueue(payload)
+        trace("Watch cloud upload configuration queued: revision=%{public}@, enabled=%{public}@, Nightscout=%{public}@, Dexcom Share=%{public}@", log: log, category: ConstantsLog.categoryWatchManager, type: .debug, nightscout.revision.description, cloudUploadEnabled.description, nightscout.enabled.description, share.enabled.description)
+    }
+
+    private func receiveDirectWatchPayload(_ payload: [String: Any], reply: (([String: Any]) -> Void)? = nil) {
+        let payload = DirectWatchCompatibility.normalized(payload)
+        DispatchQueue.main.async {
+            if payload["directWatchLogFailed"] as? Bool == true,
+               let requestID = payload[DirectWatchSettings.logRequestIDKey] as? String {
+                DirectWatchSettings.recordLogRequest(queued: false, requestID: requestID)
+            }
+            if let control = DirectWatchCollectionControl.decode(payload) {
+                DirectWatchSettings.receiveCollectionControl(control)
+            }
+            if let event = DirectWatchConnectionEvent.decode(payload) { DirectWatchSettings.recordConnection(event) }
+            if let status = payload["directWatchStatus"] as? String {
+                UserDefaults.standard.set(String(status.prefix(500)), forKey: DirectWatchSettings.lastStatusKey)
+                UserDefaults.standard.set(Date(), forKey: DirectWatchSettings.lastStatusDateKey)
+                DirectWatchSettings.recordContact()
+            }
+            if let services = payload[DirectWatchUploadSettings.statusKey] as? [String: [String: Any]] {
+                self.traceWatchUploadStatus(services)
+            }
+            guard let data = payload["directWatchReadings"] as? Data, data.count <= 100_000,
+                  let readings = try? JSONDecoder().decode([DirectWatchReading].self, from: data), readings.count <= ConstantsDirectWatch.maximumSyncBatchReadings else {
+                reply?(DirectWatchCompatibility.outgoing(DirectWatchSettings.collectionControl?.payload ?? [:]))
+                return
+            }
+            let acknowledged = DirectWatchSettings.readingImportBlocked ? [] : (self.importDirectWatchReadings?(readings) ?? [])
+            if let latest = readings.filter({ acknowledged.contains($0.id) }).map(\.measuredAt).max() {
+                DirectWatchSettings.recordContact(latestReadingAt: latest)
+            }
+            let response = DirectWatchCompatibility.outgoing(["directWatchAcknowledged": acknowledged].merging(DirectWatchSettings.collectionControl?.payload ?? [:], uniquingKeysWith: { _, new in new }))
+            if let reply { reply(response) }
+            else if !acknowledged.isEmpty { self.session.transferUserInfo(response) }
+            trace("Direct to Watch batch received: %{public}@ readings, %{public}@ acknowledged", log: self.log, category: ConstantsLog.categoryWatchManager, type: .info, readings.count.description, acknowledged.count.description)
+            self.processWatchUpdate(updateTypes: [.status, .bgReadings], forceComplicationUpdate: false)
+        }
+    }
+
+
     // MARK: - overriden functions
-    
+
     /// when one of the observed settings get changed, possible actions to take
     override public func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         if let keyPath = keyPath {
@@ -70,9 +361,17 @@ final class WatchManager: NSObject, ObservableObject {
                     // if so, process the watch state and set it back to false
                     if UserDefaults.standard.nightscoutDeviceStatusWasUpdated {
                         DispatchQueue.main.async { [weak self] in
-                            self?.processWatchState(forceComplicationUpdate: false)
+                            self?.processWatchUpdate(updateTypes: [.status], forceComplicationUpdate: false)
                         }
                         UserDefaults.standard.nightscoutDeviceStatusWasUpdated = false
+                    }
+                case UserDefaults.Key.nightscoutUrl, .nightscoutPort, .nightscoutAPIKey, .nightscoutToken,
+                     .nightscoutUseSchedule, .nightscoutSchedule, .nightscoutEnabled, .masterUploadDataToNightscout, .uploadReadingstoDexcomShare,
+                     .dexcomShareAccountName, .dexcomSharePassword, .dexcomShareUploadSerialNumber,
+                     .useUSDexcomShareurl, .dexcomShareUploadUseSchedule, .dexcomShareUploadSchedule, .isMaster:
+                    DispatchQueue.main.async { [weak self] in
+                        DirectWatchSettings.advanceRevision()
+                        self?.sendDirectWatchConfiguration()
                     }
                 default:
                     break
@@ -80,152 +379,327 @@ final class WatchManager: NSObject, ObservableObject {
             }
         }
     }
-    
+
+    /// The Watch sends these summaries with its regular status. Keep only the last logged value per service.
+    private func traceWatchUploadStatus(_ services: [String: [String: Any]]) {
+        for service in DirectWatchUploadService.allCases {
+            guard let summary = services[service.rawValue],
+                  let isReady = summary["enabled"] as? Bool,
+                  let pending = summary["pending"] as? Int, pending >= 0 else { continue }
+            let lastUpload = (summary["lastUpload"] as? Double).flatMap {
+                $0.isFinite ? Date(timeIntervalSince1970: $0) : nil
+            }
+            let status = DirectWatchUploadServiceStatus(service: service, isReady: isReady, pending: pending,
+                hasError: summary["hasError"] as? Bool ?? false, lastUpload: lastUpload)
+            guard status != lastWatchUploadStatus[service] else { continue }
+            lastWatchUploadStatus[service] = status
+            trace("Watch cloud upload status: service=%{public}@, ready=%{public}@, pending=%{public}@, hasError=%{public}@, lastUpload=%{public}@",
+                  log: log, category: ConstantsLog.categoryWatchManager, type: .debug, service.rawValue,
+                  isReady.description, pending.description, status.hasError.description, lastUpload?.ISO8601Format() ?? "none")
+        }
+    }
+
+    private func providerEnabledSince(_ key: String, eligible: Bool) -> Date {
+        guard eligible else {
+            UserDefaults.standard.removeObject(forKey: key)
+            return .distantPast
+        }
+        let defaults = UserDefaults.standard
+        if let saved = defaults.object(forKey: key) as? Date { return saved }
+        let now = Date()
+        defaults.set(now, forKey: key)
+        return now
+    }
+
     // MARK: - private functions
-    
-    private func processWatchState(forceComplicationUpdate: Bool) {
-        // create two simple arrays to send to the live activiy. One with the bg values in mg/dL and another with the corresponding timestamps
+
+    private enum WatchUpdateType: Hashable {
+        case status
+        case bgReadings
+        case agp
+    }
+
+    private func activateSessionIfNeeded() {
+        sessionActivationLock.lock()
+        let shouldActivate = !sessionActivationRequested
+        sessionActivationRequested = true
+        sessionActivationLock.unlock()
+
+        if shouldActivate {
+            session.activate()
+        }
+    }
+
+    private func completeSessionActivationRequest() {
+        sessionActivationLock.lock()
+        sessionActivationRequested = false
+        sessionActivationLock.unlock()
+    }
+
+    private func processWatchUpdate(updateTypes: Set<WatchUpdateType>, forceComplicationUpdate: Bool, therapyMetrics: TherapyMetricsSnapshot? = nil) {
+        // KVO and WatchConnectivity may enter on a background queue. Status providers
+        // and UI-owned state are read on main without blocking the notifying writer.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.processWatchUpdate(updateTypes: updateTypes, forceComplicationUpdate: forceComplicationUpdate, therapyMetrics: therapyMetrics)
+            }
+            return
+        }
+        if updateTypes.contains(.status) {
+            status = currentStatus(therapyMetrics: therapyMetrics)
+        }
+
+        if updateTypes.contains(.bgReadings) {
+            bgReadings = currentBgReadings()
+        }
+
+        sendDirectWatchConfiguration()
+        sendUpdateToWatch(updateTypes: updateTypes, forceComplicationUpdate: forceComplicationUpdate)
+    }
+
+    private func currentBgReadings() -> WatchBgReadings {
+        // create two simple arrays to send to the watch. One with the bg values in mg/dL and another with the corresponding timestamps
         // this is needed due to the not being able to pass structs that are not codable/hashable
         let hoursOfBgReadingsToSend: Double = 12
-        
+
         let isMgDl = UserDefaults.standard.bloodGlucoseUnitIsMgDl
-        
-        let bgReadings = bgReadingsAccessor.getLatestBgReadings(limit: nil, fromDate: .now.addingTimeInterval(-3600 * hoursOfBgReadingsToSend), forSensor: nil, ignoreRawData: true, ignoreCalculatedValue: false)
-        
-        let slopeOrdinal: Int = !bgReadings.isEmpty ? bgReadings[0].slopeOrdinal() : 1
-        
+
+        let bgReadingSnapshots = bgReadingsAccessor.getLatestBgReadingSnapshots(limit: nil, fromDate: .now.addingTimeInterval(-3600 * hoursOfBgReadingsToSend), forSensor: nil, ignoreRawData: true, ignoreCalculatedValue: false)
+
+        let slopeOrdinal: Int = !bgReadingSnapshots.isEmpty ? bgReadingSnapshots[0].slopeOrdinal() : 1
+
         var previousValueInUserUnit = 0.0
         var actualValueInUserUnit = 0.0
         var deltaValueInUserUnit = 0.0
-        
+
         // add delta if available
-        if bgReadings.count > 1 {
-            previousValueInUserUnit = bgReadings[1].calculatedValue.mgDlToMmol(mgDl: isMgDl)
-            actualValueInUserUnit = bgReadings[0].calculatedValue.mgDlToMmol(mgDl: isMgDl)
-            
+        if bgReadingSnapshots.count > 1 {
+            previousValueInUserUnit = (bgReadingSnapshots[0].livePreviousValue ?? bgReadingSnapshots[1].finalValue).mgDlToMmol(mgDl: isMgDl)
+            actualValueInUserUnit = bgReadingSnapshots[0].finalValue.mgDlToMmol(mgDl: isMgDl)
+
             // if the values are in mmol/L, then round them to the nearest decimal point in order to get the same precision out of the next operation
             if !isMgDl {
                 previousValueInUserUnit = (previousValueInUserUnit * 10).rounded() / 10
                 actualValueInUserUnit = (actualValueInUserUnit * 10).rounded() / 10
             }
-            
+
             deltaValueInUserUnit = actualValueInUserUnit - previousValueInUserUnit
         }
-        
+
         var bgReadingValues: [Double] = []
         var bgReadingDatesAsDouble: [Double] = []
-        
-        for bgReading in bgReadings {
-            bgReadingValues.append(bgReading.calculatedValue)
+
+        for bgReading in bgReadingSnapshots {
+            bgReadingValues.append(bgReading.finalValue)
             bgReadingDatesAsDouble.append(bgReading.timeStamp.timeIntervalSince1970)
         }
-        
-        // now process the WatchState
-        watchState.bgReadingValues = bgReadingValues
-        watchState.bgReadingDatesAsDouble = bgReadingDatesAsDouble
-        watchState.isMgDl = UserDefaults.standard.bloodGlucoseUnitIsMgDl
-        watchState.slopeOrdinal = slopeOrdinal
-        watchState.deltaValueInUserUnit = deltaValueInUserUnit
-        watchState.urgentLowLimitInMgDl = UserDefaults.standard.urgentLowMarkValue
-        watchState.lowLimitInMgDl = UserDefaults.standard.lowMarkValue
-        watchState.highLimitInMgDl = UserDefaults.standard.highMarkValue
-        watchState.urgentHighLimitInMgDl = UserDefaults.standard.urgentHighMarkValue
-        watchState.activeSensorDescription = UserDefaults.standard.activeSensorDescription
-        watchState.isMaster = UserDefaults.standard.isMaster
-        watchState.followerDataSourceTypeRawValue = UserDefaults.standard.followerDataSourceType.rawValue
-        watchState.followerBackgroundKeepAliveTypeRawValue = UserDefaults.standard.followerBackgroundKeepAliveType.rawValue
-        watchState.keepAliveIsDisabled = !UserDefaults.standard.isMaster && UserDefaults.standard.followerBackgroundKeepAliveType == .disabled
-        watchState.liveDataIsEnabled = UserDefaults.standard.showDataInWatchComplications
-        
+
+        return WatchBgReadings(generatedAt: Date().timeIntervalSince1970, hoursIncluded: hoursOfBgReadingsToSend, bgReadingValues: bgReadingValues, bgReadingDatesAsDouble: bgReadingDatesAsDouble, slopeOrdinal: slopeOrdinal, deltaValueInUserUnit: deltaValueInUserUnit)
+    }
+
+    private func currentStatus(therapyMetrics: TherapyMetricsSnapshot? = nil) -> WatchStatus {
+        var status = WatchStatus()
+
+        status.generatedAt = Date().timeIntervalSince1970
+        status.isMgDl = UserDefaults.standard.bloodGlucoseUnitIsMgDl
+        status.urgentLowLimitInMgDl = UserDefaults.standard.urgentLowMarkValue
+        status.lowLimitInMgDl = UserDefaults.standard.lowMarkValue
+        status.highLimitInMgDl = UserDefaults.standard.highMarkValue
+        status.urgentHighLimitInMgDl = UserDefaults.standard.urgentHighMarkValue
+        status.activeSensorDescription = UserDefaults.standard.activeSensorDescription
+        if UserDefaults.standard.isMaster {
+            // Use the selected transmitter, not an inactive Anubis saved in the device list.
+            coreDataManager.mainManagedObjectContext.performAndWait {
+                let peripheral = BLEPeripheralAccessor(coreDataManager: coreDataManager)
+                    .getBLEPeripherals()
+                    .first(where: { $0.shouldconnect && $0.dexcomG5 != nil })
+                if peripheral?.dexcomG5?.isAnubis == true {
+                    status.activeSensorDescription = DexcomProductNameResolver.anubisTitle
+                }
+            }
+        }
+        if UserDefaults.standard.isMaster {
+            let peripheral = BLEPeripheralAccessor(coreDataManager: coreDataManager)
+                .getBLEPeripherals()
+                .first { $0.shouldconnect && ($0.dexcomG5 != nil || $0.dexcomG7 != nil) }
+            if let peripheral {
+                status.phoneBLECollectionPaused = DirectWatchSettings.phoneIsPaused(peripheral.transmitterId ?? "")
+
+            }
+        }
+        status.preferSensorCountdown = UserDefaults.standard.preferSensorCountdown
+        status.isMaster = UserDefaults.standard.isMaster
+        status.followerDataSourceTypeRawValue = UserDefaults.standard.followerDataSourceType.rawValue
+        status.followerBackgroundKeepAliveTypeRawValue = UserDefaults.standard.followerBackgroundKeepAliveType.rawValue
+        status.followerConnectionStatusRawValue = UserDefaults.standard.followerDataSourceType == .careLink
+            ? CareLinkAccountState.shared.snapshot.status.rawValue
+            : nil
+        status.keepAliveIsDisabled = !UserDefaults.standard.isMaster && UserDefaults.standard.followerBackgroundKeepAliveType == .disabled
+
         if let sensorStartDate = UserDefaults.standard.activeSensorStartDate {
             let minutes = Calendar.current.dateComponents([.minute], from: sensorStartDate, to: .now).minute ?? 0
-            watchState.sensorAgeInMinutes = Double(minutes)
+            status.sensorAgeInMinutes = Double(minutes)
         } else {
-            watchState.sensorAgeInMinutes = 0
+            status.sensorAgeInMinutes = 0
         }
-        
-        watchState.sensorMaxAgeInMinutes = (UserDefaults.standard.activeSensorMaxSensorAgeInDays ?? 0) * 24 * 60
-        
+
+        status.sensorMaxAgeInMinutes = (UserDefaults.standard.activeSensorMaxSensorAgeInDays ?? 0) * 24 * 60
+
+        if status.isMaster,
+           UserDefaults.standard.showSensorNoise,
+           let activeSensor = sensorsAccessor.fetchActiveSensor(),
+           activeSensor.noiseAlgorithmVersion == ConstantsSensorNoise.algorithmVersion,
+           let latestReadingAt = activeSensor.noiseLatestReadingAt {
+            let readingAge = Date().timeIntervalSince(latestReadingAt)
+
+            if readingAge >= -TimeInterval(minutes: 5),
+               readingAge <= ConstantsSensorNoise.rootWarningFreshness {
+                let rawSensorNoiseState = SensorNoiseState(rawValue: activeSensor.noiseStateRaw) ?? .collecting
+                status.sensorNoiseStateRawValue = Int(
+                    ConstantsSensorNoise.displayState(
+                        rawState: rawSensorNoiseState,
+                        shortTermNoise: activeSensor.shortTermNoise?.doubleValue,
+                        longTermNoise: activeSensor.longTermNoise?.doubleValue,
+                        sensitivity: UserDefaults.standard.sensorNoiseSensitivity
+                    ).rawValue
+                )
+            }
+        }
+
         // let's set the state values if we're using a heartbeat
         if let timeStampOfLastHeartBeat = UserDefaults.standard.timeStampOfLastHeartBeat?.timeIntervalSince1970, let secondsUntilHeartBeatDisconnectWarning = UserDefaults.standard.secondsUntilHeartBeatDisconnectWarning {
-            watchState.secondsUntilHeartBeatDisconnectWarning = Int(secondsUntilHeartBeatDisconnectWarning)
-            watchState.timeStampOfLastHeartBeat = timeStampOfLastHeartBeat
+            status.secondsUntilHeartBeatDisconnectWarning = Int(secondsUntilHeartBeatDisconnectWarning)
+            status.timeStampOfLastHeartBeat = timeStampOfLastHeartBeat
         }
-        
+
         // let's set the follower server connection values if we're using follower mode
         if let timeStampOfLastFollowerConnection = UserDefaults.standard.timeStampOfLastFollowerConnection?.timeIntervalSince1970 {
-            watchState.secondsUntilFollowerDisconnectWarning = UserDefaults.standard.followerDataSourceType.secondsUntilFollowerDisconnectWarning
-            watchState.timeStampOfLastFollowerConnection = timeStampOfLastFollowerConnection
+            status.secondsUntilFollowerDisconnectWarning = UserDefaults.standard.followerDataSourceType.secondsUntilFollowerDisconnectWarning
+            status.timeStampOfLastFollowerConnection = timeStampOfLastFollowerConnection
         }
-        
-        // add AID/loop status data
-        if UserDefaults.standard.nightscoutFollowType != .none {
-            watchState.deviceStatusCreatedAt = nightscoutSyncManager.deviceStatus.createdAt.timeIntervalSince1970
-            watchState.deviceStatusLastLoopDate = nightscoutSyncManager.deviceStatus.lastLoopDate.timeIntervalSince1970
-            watchState.deviceStatusIOB = nightscoutSyncManager.deviceStatus.iob
-            watchState.deviceStatusCOB = nightscoutSyncManager.deviceStatus.cob
+
+        // CareLink has no Nightscout device-status record, so both sources are normalized before
+        // crossing the Watch boundary rather than making the Watch understand either protocol.
+        if UserDefaults.standard.dataFlowPolicy.importsTherapyFromCareLink {
+            status.aidStatus = CareLinkAccountState.shared.snapshot.aidStatus
+        } else if !UserDefaults.standard.dataFlowPolicy.showsAIDData {
+            status.aidStatus = nil
+        } else if UserDefaults.standard.nightscoutEnabled, UserDefaults.standard.nightscoutUrl != nil, nightscoutSyncManager.deviceStatus.createdAt != .distantPast {
+            status.aidStatus = nightscoutSyncManager.deviceStatus.aidStatus
         } else {
-            watchState.deviceStatusLastLoopDate = nil
+            status.aidStatus = nil
         }
-        
-        watchState.remainingComplicationUserInfoTransfers = session.remainingComplicationUserInfoTransfers
-        
-        sendStateToWatch(forceComplicationUpdate: false)
+
+        status.therapyMetrics = therapyMetrics ?? TherapyMetricsManager.shared.snapshot()
+        return status
     }
-    
-    func sendStateToWatch(forceComplicationUpdate: Bool) {
+
+    private func currentAGP(requestID: Double, visibleStartDate: Date, visibleEndDate: Date) async -> WatchAGP {
+        guard visibleStartDate < visibleEndDate else {
+            return WatchAGP(generatedAt: Date().timeIntervalSince1970, requestID: requestID, visibleStartDateAsDouble: visibleStartDate.timeIntervalSince1970, visibleEndDateAsDouble: visibleEndDate.timeIntervalSince1970)
+        }
+
+        // use the same AGP calculation as the iOS landscape comparison chart
+        // for the Watch app, keep the baseline focused on recent days and only send the compact
+        // minute-of-day profile. The Watch maps that profile onto its current chart window locally.
+        let baseline = await statisticsManager.landscapeBaseline(referenceDate: visibleEndDate, daysBack: ConstantsGlucoseChartSwiftUI.agpDaysBackWatchApp)
+        let agpPoints = GlucoseReportAGPDisplayPoints.smoothedDisplayPoints(from: baseline.agpPoints)
+
+        return WatchAGP(
+            generatedAt: Date().timeIntervalSince1970,
+            requestID: requestID,
+            visibleStartDateAsDouble: visibleStartDate.timeIntervalSince1970,
+            visibleEndDateAsDouble: visibleEndDate.timeIntervalSince1970,
+            dayCount: baseline.dayCount,
+            minuteOfDayValues: agpPoints.map(\.minuteOfDay),
+            p5Values: agpPoints.map(\.p5MgDl),
+            p25Values: agpPoints.map(\.p25MgDl),
+            medianValues: agpPoints.map(\.medianMgDl),
+            p75Values: agpPoints.map(\.p75MgDl),
+            p95Values: agpPoints.map(\.p95MgDl)
+        )
+    }
+
+    private func payload(updateTypes: Set<WatchUpdateType>) -> [String: Any]? {
+        var payload: [String: Any] = [:]
+
+        if updateTypes.contains(.status), let statusDictionary = status.asDictionary {
+            payload["status"] = statusDictionary
+        }
+
+        if updateTypes.contains(.bgReadings), let bgReadingsDictionary = bgReadings.asDictionary {
+            payload["bgReadings"] = bgReadingsDictionary
+        }
+
+        if updateTypes.contains(.agp), let agpDictionary = agp.asDictionary {
+            payload["agp"] = agpDictionary
+        }
+
+        return payload.isEmpty ? nil : payload
+    }
+
+    private func sendUpdateToWatch(updateTypes: Set<WatchUpdateType>, forceComplicationUpdate: Bool) {
+        // Pairing and installation state are only valid after WatchConnectivity has activated
+        guard session.activationState == .activated else {
+            let activationStateString = "\(session.activationState)"
+            trace("watch session activationState = %{public}@. Reactivating", log: log, category: ConstantsLog.categoryWatchManager, type: .debug, activationStateString)
+            activateSessionIfNeeded()
+            return
+        }
+
         guard session.isPaired else {
             trace("no Watch is paired", log: log, category: ConstantsLog.categoryWatchManager, type: .debug)
             return
         }
-        
+
         guard session.isWatchAppInstalled else {
             trace("watch app is not installed", log: log, category: ConstantsLog.categoryWatchManager, type: .debug)
             return
         }
-        
-        guard session.activationState == .activated else {
-            let activationStateString = "\(session.activationState)"
-            trace("watch session activationState = %{public}@. Reactivating", log: log, category: ConstantsLog.categoryWatchManager, type: .debug, activationStateString)
-            session.activate()
-            return
-        }
-        
-        // if the WCSession is reachable it means that Watch app is in the foreground so send the watch state as a message
-        // if it's not reachable, then it means it's in the background so send the state as a userInfo
+
+        // if the WCSession is reachable it means that Watch app is in the foreground so send the watch update as a message
+        // if it's not reachable, then it means it's in the background so send the update as a userInfo
         // if more than x minutes have passed since the last complication update, call transferCurrentComplicationUserInfo to force an update
         // if not, then just send it as a normal priority transferUserInfo (but limit the sending to once every 5 minutes!) which will be queued and sent as soon as the watch app is reachable again (this will help get the app showing data quicker)
-        if let userInfo: [String: Any] = watchState.asDictionary {
+        if let userInfo = payload(updateTypes: updateTypes) {
             if session.isReachable {
-                session.sendMessage(["watchState": userInfo], replyHandler: nil, errorHandler: { [weak self] error in
+                trace("sending foreground watch update", log: log, category: ConstantsLog.categoryWatchManager, type: .debug)
+                session.sendMessage(userInfo, replyHandler: nil, errorHandler: { [weak self] error in
                     guard let self = self else { return }
-                    trace("error sending watch state, error = %{public}@", log: self.log, category: ConstantsLog.categoryWatchManager, type: .error, error.localizedDescription)
+                    trace("error sending watch update, error = %{public}@", log: self.log, category: ConstantsLog.categoryWatchManager, type: .error, troubleshooting: .detailed(.integration(name: .watch, activity: .failed)), error.localizedDescription)
                 })
             } else {
-                if (lastForcedComplicationUpdateTimeStamp < .now.addingTimeInterval(-Double(UserDefaults.standard.forceComplicationUpdateInMinutes * 60)) && session.isComplicationEnabled && UserDefaults.standard.showDataInWatchComplications) || forceComplicationUpdate {
+                if (lastForcedComplicationUpdateTimeStamp < .now.addingTimeInterval(-Double(UserDefaults.standard.forceComplicationUpdateInMinutes * 60)) && session.isComplicationEnabled) || forceComplicationUpdate {
                     let updateType: String = forceComplicationUpdate ? "forcing" : "sending"
-                    
-                    trace("%{public}@ background complication update every %{public}@ minutes, remaining complication transfers left today: %{public}@ / 50", log: log, category: ConstantsLog.categoryWatchManager, type: .info, updateType, UserDefaults.standard.forceComplicationUpdateInMinutes.description, session.remainingComplicationUserInfoTransfers.description)
-                    
-                    session.transferCurrentComplicationUserInfo(["watchState": userInfo])
+
+                    trace("%{public}@ background complication update every %{public}@ minutes", log: log, category: ConstantsLog.categoryWatchManager, type: .info, updateType, UserDefaults.standard.forceComplicationUpdateInMinutes.description)
+
+                    session.transferCurrentComplicationUserInfo(userInfo)
                     lastForcedComplicationUpdateTimeStamp = .now
-                    UserDefaults.standard.remainingComplicationUserInfoTransfers = session.remainingComplicationUserInfoTransfers
                 } else {
-                    trace("sending background watch state update", log: log, category: ConstantsLog.categoryWatchManager, type: .debug)
-                    
-                    session.transferUserInfo(["watchState": userInfo])
+                    trace("sending background watch update", log: log, category: ConstantsLog.categoryWatchManager, type: .debug)
+
+                    session.transferUserInfo(userInfo)
                 }
             }
         }
     }
-    
+
     // MARK: - Public functions
-    
-    func updateWatchApp(forceComplicationUpdate: Bool) {
-        processWatchState(forceComplicationUpdate: forceComplicationUpdate)
+
+    func updateTherapyMetrics(_ snapshot: TherapyMetricsSnapshot) {
+        processWatchUpdate(updateTypes: [.status], forceComplicationUpdate: false, therapyMetrics: snapshot)
     }
-    
+
+    func updateWatchApp(forceComplicationUpdate: Bool) {
+        processWatchUpdate(updateTypes: [.status, .bgReadings], forceComplicationUpdate: forceComplicationUpdate)
+    }
+
     deinit {
+        directWatchObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        for key in Self.directWatchUploadSettingsKeys {
+            UserDefaults.standard.removeObserver(self, forKeyPath: key.rawValue)
+        }
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.nightscoutDeviceStatusWasUpdated.rawValue)
     }
 }
@@ -234,39 +708,158 @@ final class WatchManager: NSObject, ObservableObject {
 
 extension WatchManager: WCSessionDelegate {
     func sessionDidBecomeInactive(_: WCSession) {}
-    
+
     func sessionDidDeactivate(_: WCSession) {
-        session = WCSession.default
         session.delegate = self
-        session.activate()
+        activateSessionIfNeeded()
     }
-    
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
-    
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        completeSessionActivationRequest()
+        sendDirectWatchConfiguration()
+
+        if let error {
+            trace("watch session activation failed, error = %{public}@", log: log, category: ConstantsLog.categoryWatchManager, type: .error, troubleshooting: .detailed(.integration(name: .watch, activity: .failed)), error.localizedDescription)
+            return
+        }
+
+        guard activationState == .activated else { return }
+
+        // send the update that was deferred while the session was activating
+        DispatchQueue.main.async { [weak self] in
+            self?.processWatchUpdate(updateTypes: [.status, .bgReadings], forceComplicationUpdate: false)
+        }
+    }
+
     // process any received messages from the watch app
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        receiveDirectWatchPayload(message)
+        // A standalone upload summary is telemetry. It does not request setup or glucose.
+        if message.count == 1 && message[DirectWatchUploadSettings.statusKey] != nil { return }
+        sendDirectWatchConfiguration()
         // check which type of update the Watch is requesting and call the correct sending function as needed
         if let requestWatchUpdate = message["requestWatchUpdate"] as? String {
             switch requestWatchUpdate {
-            case "watchState":
+            case "status":
                 DispatchQueue.main.async {
-                    self.sendStateToWatch(forceComplicationUpdate: false)
+                    self.processWatchUpdate(updateTypes: [.status], forceComplicationUpdate: false)
+                }
+            case "bgReadings":
+                DispatchQueue.main.async {
+                    self.processWatchUpdate(updateTypes: [.bgReadings], forceComplicationUpdate: false)
+                }
+            case "agp":
+                // the Watch sends the current visible range so iOS can calculate the AGP baseline
+                // with the same reference date. The reply is still a compact minute-of-day profile.
+                let requestID = message["requestID"] as? Double ?? 0
+                let visibleStartDate = Date(timeIntervalSince1970: message["visibleStartDate"] as? Double ?? Date().addingTimeInterval(-12 * 60 * 60).timeIntervalSince1970)
+                let visibleEndDate = Date(timeIntervalSince1970: message["visibleEndDate"] as? Double ?? Date().timeIntervalSince1970)
+
+                Task { [weak self] in
+                    guard let self else { return }
+
+                    let agp = await self.currentAGP(requestID: requestID, visibleStartDate: visibleStartDate, visibleEndDate: visibleEndDate)
+
+                    DispatchQueue.main.async {
+                        self.agp = agp
+                        self.sendUpdateToWatch(updateTypes: [.agp], forceComplicationUpdate: false)
+                    }
                 }
             default:
                 break
             }
         }
     }
-    
-    func session(_: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {}
-    
+
+    func session(_: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        receiveDirectWatchPayload(userInfo)
+    }
+
+    func session(_: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        let message = DirectWatchCompatibility.normalized(message)
+        if let probe = message["directWatchLinkProbe"] as? Double {
+            DispatchQueue.main.async {
+                if let control = DirectWatchCollectionControl.decode(message) {
+                    DirectWatchSettings.receiveCollectionControl(control)
+                }
+                if let event = DirectWatchConnectionEvent.decode(message) { DirectWatchSettings.recordConnection(event) }
+                DirectWatchSettings.recordContact()
+                let response: [String: Any] = ["directWatchLinkProbe": probe]
+                    .merging(DirectWatchSettings.collectionControl?.payload ?? [:], uniquingKeysWith: { _, new in new })
+                replyHandler(DirectWatchCompatibility.outgoing(response))
+            }
+            return
+        }
+        receiveDirectWatchPayload(message, reply: replyHandler)
+    }
+
+    func session(_: WCSession, didReceive file: WCSessionFile) {
+        guard DirectWatchCompatibility.normalized(file.metadata ?? [:])["directWatchLog"] as? Bool == true else { return }
+        let requestID = DirectWatchCompatibility.normalized(file.metadata ?? [:])[DirectWatchSettings.logRequestIDKey] as? String
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: file.fileURL.path)
+            guard let size = (attributes[.size] as? NSNumber)?.intValue, size > 0, size <= DirectWatchLogReply.maximumBytes else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            // WCSession owns this URL only during the callback. Read it before returning.
+            importDirectWatchLog(try Data(contentsOf: file.fileURL), requestID: requestID)
+        } catch {
+            DispatchQueue.main.async { DirectWatchSettings.recordLogRequest(queued: false, requestID: requestID) }
+            trace("Direct to Watch log import failed: %{public}@", log: log, category: ConstantsLog.categoryWatchManager, type: .error, error.localizedDescription)
+        }
+    }
+
     func session(_: WCSession, didReceiveMessageData _: Data) {}
-    
+
     func sessionReachabilityDidChange(_ session: WCSession) {
         if session.isReachable {
             DispatchQueue.main.async {
-                self.sendStateToWatch(forceComplicationUpdate: false)
+                self.processWatchUpdate(updateTypes: [.status, .bgReadings], forceComplicationUpdate: false)
             }
+        }
+    }
+}
+
+/// Keep framework calls off main and retain at most the latest waiting configuration.
+/// The lock protects the handoff only. A slow framework call never holds it, so UI and
+/// Bluetooth callers can continue replacing the pending snapshot without waiting.
+final class DirectWatchConfigurationSender {
+    private let queue = DispatchQueue(label: "DirectWatchConfigurationSender", qos: .utility)
+    private let lock = NSLock()
+    private var pending: [String: Any]?
+    private var sending = false
+    private var lastSent: [String: Any]?
+    private let send: ([String: Any], Bool) -> Bool
+
+    /// The changed flag requests replacement of the queued configuration. Return false
+    /// when the session is inactive, so the next activation can retry the same snapshot.
+    init(send: @escaping ([String: Any], Bool) -> Bool) { self.send = send }
+
+    func enqueue(_ payload: [String: Any]) {
+        lock.lock()
+        pending = payload
+        let shouldStart = !sending
+        sending = true
+        lock.unlock()
+        if shouldStart { queue.async { self.drain() } }
+    }
+
+    private func drain() {
+        while true {
+            lock.lock()
+            guard let payload = pending else {
+                sending = false
+                lock.unlock()
+                return
+            }
+            pending = nil
+            lock.unlock()
+            // Refresh requests may resend an unchanged live message, but must not keep
+            // cancelling and recreating an identical background configuration transfer.
+            let changed = lastSent.map { !NSDictionary(dictionary: $0).isEqual(to: payload) } ?? true
+            // Activation can disappear between main's snapshot and this queue's send.
+            // Do not suppress the background retry when activation completes again.
+            if send(payload, changed) { lastSent = payload }
         }
     }
 }

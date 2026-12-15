@@ -1,4 +1,3 @@
-import UIKit
 import CoreBluetooth
 import AVFoundation
 import AudioToolbox
@@ -19,11 +18,23 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
     /// constant for key in ApplicationManager.shared.addClosureToRunWhenAppWillEnterForeground - initiate pairing
     static let applicationManagerKeyInitiatePairing = "RootViewController-InitiatePairing"
     
+    /// Persists a genuine standard BLE Battery Level against the exact active heartbeat peripheral.
+    func didUpdateBatteryLevel(_ batteryLevel: Int, bluetoothTransmitter: BluetoothTransmitter) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard let index = bluetoothTransmitters.firstIndex(of: bluetoothTransmitter),
+              bluetoothPeripherals.indices.contains(index) else { return }
+        batteryHistoryManager.record(
+            peripheralObjectID: bluetoothPeripherals[index].blePeripheral.objectID,
+            observation: .percentage(
+                value: batteryLevel,
+                producer: bluetoothTransmitter is DexcomG7HeartbeatBluetoothTransmitter ? .dexcomG7Heartbeat : .genericHeartbeat
+            )
+        )
+    }
+
     /// Transmitter is calling this delegate function to indicate that bluetooth pairing is needed. If the app is in the background, the user will be informed, after opening the app a pairing request will be initiated. if the app is in the foreground, the pairing request will be initiated immediately
     func transmitterNeedsPairing(bluetoothTransmitter: BluetoothTransmitter) {
-        
-        trace("transmitter needs pairing", log: log, category: ConstantsLog.categoryRootView, type: .info)
-        
+
         if let timeStampLastNotificationForPairing = PropertyHolder.timeStampLastNotificationForPairing {
             
             // check timestamp of last notification, if too soon then return
@@ -34,6 +45,17 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
         
         // set timeStampLastNotificationForPairing
         PropertyHolder.timeStampLastNotificationForPairing = Date()
+
+        // Pairing is a meaningful CGM milestone, but the callback can repeat while the same system
+        // prompt is outstanding. Emit it only after the existing notification throttle accepts the
+        // request, and never expose the transmitter name or identifier to the shareable log.
+        trace(
+            "transmitter needs pairing",
+            log: log,
+            category: ConstantsLog.categoryRootView,
+            type: .info,
+            troubleshooting: .standard(.bluetooth(.pairingRequested))
+        )
         
         // remove existing notification if any
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [ConstantsNotifications.NotificationIdentifierForTransmitterNeedsPairing.transmitterNeedsPairing])
@@ -81,9 +103,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             // if it was too long since notification was fired, then forget about it - inform user that it's too late
             if Date() > maxTimeUserCanOpenApp {
                 trace("in cgmTransmitterNeedsPairing, user opened the app too late", log: self.log, category: ConstantsLog.categoryRootView, type: .error)
-                let alert = UIAlertController(title: Texts_Common.warning, message: Texts_HomeView.transmitterPairingTooLate, actionHandler: nil)
-                
-                self.uIViewController.present(alert, animated: true, completion: nil)
+                self.messageHandler(Texts_Common.warning, Texts_HomeView.transmitterPairingTooLate)
                 
                 return
             }
@@ -99,6 +119,13 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
     }
 
     func successfullyPaired() {
+        trace(
+            "transmitter paired successfully",
+            log: log,
+            category: ConstantsLog.categoryRootView,
+            type: .info,
+            troubleshooting: .standard(.bluetooth(.pairingSucceeded))
+        )
         
         // remove existing notification if any
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [ConstantsNotifications.NotificationIdentifierForTransmitterNeedsPairing.transmitterNeedsPairing])
@@ -109,14 +136,20 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
         }
         
         // inform user
-        let alert = UIAlertController(title: Texts_HomeView.info, message: Texts_HomeView.transmitterPairingSuccessful, actionHandler: nil)
-        
-        uIViewController.present(alert, animated: true, completion: nil)
+        messageHandler(Texts_HomeView.info, Texts_HomeView.transmitterPairingSuccessful)
         
     }
 
     
     func pairingFailed() {
+        trace(
+            "transmitter pairing did not complete",
+            log: log,
+            category: ConstantsLog.categoryRootView,
+            type: .error,
+            troubleshooting: .standard(.bluetooth(.pairingFailed))
+        )
+
         // this should be the consequence of the user not accepting the pairing request, there's no need to inform the user
         // invalidate transmitterPairingResponseTimer
         if let transmitterPairingResponseTimer = PropertyHolder.transmitterPairingResponseTimer {
@@ -125,6 +158,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
     }
     
     func didConnectTo(bluetoothTransmitter: BluetoothTransmitter) {
+        if let libre3 = bluetoothTransmitter as? CGMLibre3Transmitter, !libre3.isAuthenticated { return }
         
         // before exiting save the changes
         defer {
@@ -155,6 +189,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             // set lastConnectionStatusChangeTimeStamp in blePeripheral to now
             if let bluetoothPeripheral = getBluetoothPeripheral(for: bluetoothTransmitter) {
                 bluetoothPeripheral.blePeripheral.lastConnectionStatusChangeTimeStamp = Date()
+                recordSuccessfulConnection(for: bluetoothPeripheral)
             }
             
             return
@@ -181,6 +216,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             // set lastConnectionStatusChangeTimeStamp in blePeripheral to now
             if let bluetoothPeripheral = getBluetoothPeripheral(for: bluetoothTransmitter) {
                 bluetoothPeripheral.blePeripheral.lastConnectionStatusChangeTimeStamp = Date()
+                recordSuccessfulConnection(for: bluetoothPeripheral)
             }
             
             return
@@ -192,7 +228,35 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             
             if bluetoothPeripheral.blePeripheral.address == deviceAddressNewTransmitter {
                 
-                trace("in didConnect, transmitter address already known. Treating as existing device, continuing setup (no disconnect)", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .info)
+                let namedDevice = TroubleshootingBluetoothDeviceName(deviceNameNewTransmitter)
+                trace(
+                    "in didConnect, transmitter address already known. Treating as existing device, continuing setup (no disconnect)",
+                    log: log,
+                    category: ConstantsLog.categoryBluetoothPeripheralManager,
+                    type: .info,
+                    troubleshooting: namedDevice.map {
+                        .standard(.bluetoothDevice(name: $0, activity: .reconnectedToExisting))
+                    }
+                )
+
+                if let libre3 = bluetoothTransmitter as? CGMLibre3Transmitter,
+                   let index = bluetoothPeripherals.firstIndex(where: { $0.blePeripheral.address == deviceAddressNewTransmitter }) {
+                    if let previous = bluetoothTransmitters[index], previous !== libre3 {
+                        previous.disconnectAndForget()
+                        previous.prepareForRelease()
+                    }
+                    bluetoothTransmitters[index] = libre3
+                    bluetoothPeripheral.blePeripheral.shouldconnect = true
+                    if let record = try? Libre3CredentialStore().load(serial: libre3.sensorSerial) {
+                        libre3Transmitter(libre3, updated: record)
+                    }
+                    let callback = callBackAfterDiscoveringDevice
+                    callBackAfterDiscoveringDevice = nil
+                    self.tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral = nil
+                    checkCurrentCGMTransmitterHelper()
+                    callback?(bluetoothPeripheral)
+                    return
+                }
 
                 // This is an already known BluetoothTransmitter. Do not disconnect, avoid creating a duplicate entry.
                 // Clear the temporary scanning transmitter so we do not go through the "new device" creation path below.
@@ -203,6 +267,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
 
                 // Update the existing peripheral's last connection status change timestamp to now.
                 bluetoothPeripheral.blePeripheral.lastConnectionStatusChangeTimeStamp = Date()
+                recordSuccessfulConnection(for: bluetoothPeripheral)
 
                 // Continue normal flow without creating a new BluetoothPeripheral and without disconnecting.
                 return
@@ -238,11 +303,33 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
             
         }
         
-        trace("in didconnect to, created a new bluetoothperipheral", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .info)
+        let namedDevice = TroubleshootingBluetoothDeviceName(deviceNameNewTransmitter)
+        trace(
+            "in didconnect to, created a new bluetoothperipheral",
+            log: log,
+            category: ConstantsLog.categoryBluetoothPeripheralManager,
+            type: .info,
+            troubleshooting: namedDevice.map {
+                .standard(.bluetoothDevice(name: $0, activity: .added))
+            }
+        )
         
         // add new bluetoothPeripheral and bluetoothTransmitter to array of bluetoothPeripherals and bluetoothTransmitters
         bluetoothTransmitters.insert(bluetoothTransmitter, at: insertInBluetoothPeripherals(bluetoothPeripheral: newBluetoothPeripheral))
         
+        if bluetoothTransmitter is CGMLibre3Transmitter {
+            // The saved device now owns this transmitter. Detail-screen scan cleanup must not
+            // disconnect/release the active sensor or disable its automatic reconnect path.
+            self.tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral = nil
+            self.callBackForScanningResult = nil
+            trace("Libre 3 scan handoff complete, active transmitter retained", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .info)
+        }
+
+        if let transmitter = bluetoothTransmitter as? CGMLibre3Transmitter,
+           let record = try? Libre3CredentialStore().load(serial: transmitter.sensorSerial) {
+            libre3Transmitter(transmitter, updated: record)
+        }
+
         // call the callback function
         if let callBackAfterDiscoveringDevice = callBackAfterDiscoveringDevice {
             callBackAfterDiscoveringDevice(newBluetoothPeripheral)
@@ -254,6 +341,7 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
         
         // set lastConnectionStatusChangeTimeStamp in blePeripheral to now
         newBluetoothPeripheral.blePeripheral.lastConnectionStatusChangeTimeStamp = Date()
+        recordSuccessfulConnection(for: newBluetoothPeripheral)
         
         // call sendSettings function
         newBluetoothPeripheral.sendSettings(to: bluetoothTransmitter)
@@ -264,9 +352,11 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
         
         trace("in deviceDidUpdateBluetoothState", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .info)
         
-        if bluetoothTransmitter.deviceAddress == nil {
-            
-            /// this bluetoothTransmitter is created to start scanning for a new, unknown bluetoothtransmitter, so start scanning
+        if bluetoothTransmitter.deviceAddress == nil ||
+            (bluetoothTransmitter is CGMLibre3Transmitter &&
+             tempBlueToothTransmitterWhileScanningForNewBluetoothPeripheral === bluetoothTransmitter) {
+            // A Libre 3 being re-added can already have a saved Bluetooth address. Its central
+            // still starts as unknown. Forward the ready/connecting/error result to the add UI.
             let scanningResult = bluetoothTransmitter.startScanning()
             
             if let callBackForScanningResult = self.callBackForScanningResult {
@@ -299,12 +389,9 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
         
         trace("in didDisconnectFrom", log: log, category: ConstantsLog.categoryBluetoothPeripheralManager, type: .debug)
         
-        // set lastConnectionStatusChangeTimeStamp in blePeripheral to now
         if let bluetoothPeripheral = getBluetoothPeripheral(for: bluetoothTransmitter) {
-            bluetoothPeripheral.blePeripheral.lastConnectionStatusChangeTimeStamp = Date()
+            recordDisconnection(for: bluetoothPeripheral)
         }
-
-        coreDataManager.saveChanges()
         
     }
     
@@ -327,20 +414,28 @@ extension BluetoothPeripheralManager: BluetoothTransmitterDelegate {
     // inform user that pairing request timed out
     @objc private func informUserThatPairingTimedOut() {
         
-        let alert = UIAlertController(title: Texts_Common.warning, message: "time out", actionHandler: nil)
-        
-        uIViewController.present(alert, animated: true, completion: nil)
+        messageHandler(Texts_Common.warning, "time out")
         
     }
 
     // to confirm to protocol BluetoothPeripheralDelegate
     func heartBeat() {
-        // bluetooth peripheral's heart is beating
-        // if a heartBeat function is set, then call it
+        // Every transmitter heartbeat converges here after the transmitter's own minimum-interval
+        // guard. Recording the typed fact at this boundary captures every real heartbeat without
+        // exposing a transmitter identifier, packet contents or the developer trace message.
+        trace(
+            "heartbeat received",
+            log: log,
+            category: ConstantsLog.categoryBluetoothPeripheralManager,
+            type: .info,
+            troubleshooting: .standard(.heartbeatReceived)
+        )
+
+        // Keep the existing callback behavior completely independent from consumer persistence.
+        // A slow or failed troubleshooting write must never alter heartbeat-driven app behavior.
         if let heartBeatFunction = heartBeatFunction {
             heartBeatFunction()
         }
     }
 
 }
-

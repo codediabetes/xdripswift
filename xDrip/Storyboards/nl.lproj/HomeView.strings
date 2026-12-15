@@ -46,7 +46,7 @@
 "stopSensorConfirmation" = "Are you sure you want to stop the sensor?";
 
 /// When user needs to enter sensor code, to start firefly sensor
-"enterSensorCode" = "If you don't know the sensor code use 0000 but be aware that you will need to manually calibrate before you get readings.";
+"enterSensorCode" = "Scan het sensoretiket of kies een foto om de sensorcode te lezen.";
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 /////   Translation needed - remove this header after translation                       /////
@@ -74,7 +74,7 @@
 "sensorDuration" = "Sensor Duration";
 
 /// nightscout is not enabled
-"nightscoutURLMissing" = "Nightscout URL missing";
+"nightscoutURLMissing" = "URL missing";
 
 /// ask the user to disconnect and reconnect the sensor
 "reconnectLibreDataSource" = "Disconnect and reconnect Libre sensor";
@@ -84,3 +84,190 @@
 
 /// no data source is enabled or connected
 "noDataSourceConnected" = "No CGM data source connected";
+
+"postProcessingFiveMinuteReadings" = "5-minute readings";
+"postProcessingAlgorithm" = "Algorithm";
+"sensorLifetimeRemainingFormat" = "%@ resterend";
+"postProcessingAlgorithmSavitzkyGolay" = "Savitzky-Golay";
+"postProcessingAlgorithmSavitzkyGolayDescription" = "Een Hampel-filter dempt eerst afzonderlijke uitschieters. Daarna vlakt Savitzky-Golay de curve af met behoud van de algemene vorm van pieken en dalen.";
+
+"sensorManagementNoiseTitle" = "Sensorruis";
+"sensorManagementNoiseShortTerm" = "Afgelopen 30 minuten";
+"sensorManagementNoiseLongTerm" = "Afgelopen 4 uur";
+"sensorManagementNoiseCollecting" = "Gegevens verzamelen";
+"sensorManagementNoiseLow" = "Laag";
+"sensorManagementNoiseElevated" = "Verhoogd";
+"sensorManagementNoiseVeryHigh" = "Zeer hoog";
+"sensorManagementNoiseExtreme" = "Extreem";
+"sensorManagementNoiseFlatline" = "De sensor is waarschijnlijk defect.";
+"sensorNoiseWarningExtremeTitle" = "Extreme sensorruis";
+"sensorNoiseWarningPersistentTitle" = "Aanhoudende sensorruis";
+"sensorNoiseWarningFlatlineTitle" = "Het sensorsignaal is vlak";
+"sensorNoiseHistoryTitle" = "Ruisgeschiedenis";
+"sensorNoiseHistoryCurrentTitle" = "Huidige metingen";
+"sensorNoiseHistoryChartTitle" = "Ruis in de tijd";
+"sensorNoiseHistoryRangeTitle" = "Tijdsbereik";
+"sensorNoiseHistoryDayRange" = "1d";
+"sensorNoiseHistoryThreeDayRange" = "3d";
+"sensorNoiseHistoryWeekRange" = "7d";
+"sensorNoiseHistoryAllRange" = "Alles";
+"sensorNoiseHistoryShortCompact" = "30 min";
+"sensorNoiseHistoryLongCompact" = "4 u";
+"sensorNoiseHistoryLoading" = "Sensorgeschiedenis wordt opgebouwd";
+"sensorNoiseHistoryNoDataTitle" = "Nog niet genoeg ruisgegevens";
+"sensorNoiseHistoryNoDataMessage" = "De grafiek verschijnt nadat voldoende sensormetingen zijn verzameld.";
+"sensorNoiseHistoryChartAccessibility" = "Grafiek met de sensorruisgeschiedenis";
+"pumpBattery" = "Batterij";
+"pumpReservoir" = "Reservoir";
+"sensorManagementSessionLifetime" = "Elapsed / Remaining";
+"sensorManagementSessionDetails" = "Session Details";
+"sensorManagementCalibrationOpenTitle" = "Calibration Details";
+"sensorManagementCGMType" = "CGM Type";
+"sensorManagementLastCalibration" = "Laatste";
+"sensorManagementStatusActive" = "Sensor Active";
+"sensorManagementStarted" = "Started";
+"sensorManagementEnds" = "Ends";
+"sensorManagementCalibrationValue" = "Kalibratiewaarde";
+"sensorManagementCalibrationStableTrend" = "Stabiele trend";
+"sensorManagementCalibrationSlightlyLow" = "Enigszins laag";
+"sensorManagementCalibrationSlightlyHigh" = "Enigszins hoog";
+"sensorManagementCalibrationNoReading" = "Geen meting";
+"sensorManagementCalibrationGood" = "Goed";
+"sensorManagementCalibrationNoTrend" = "Geen trend";
+"sensorManagementCalibrationStale" = "Verouderd";
+"sensorManagementCalibrationStable" = "Stabiel";
+"sensorManagementCalibrationFallingFast" = "Snel dalend";
+"sensorManagementCalibrationFalling" = "Dalend";
+"sensorManagementCalibrationRisingFast" = "Snel stijgend";
+"sensorManagementCalibrationRising" = "Stijgend";
+"sensorManagementCalibrationFlatline" = "Vlakke lijn";
+"sensorManagementCalibrationBG" = "BG";
+"sensorManagementCalibrationRaw" = "Ruw";
+"sensorManagementCalibrationSlope" = "Helling";
+"sensorManagementCalibrationIntercept" = "Snijpunt";
+"sensorManagementCalibrationReadinessBad" = "De kalibratie is op dit moment waarschijnlijk niet nauwkeurig. Wacht alstublieft.";
+"sensorManagementCalibrationReadinessCaution" = "De kalibratie is mogelijk minder betrouwbaar. Wachten is wellicht beter.";
+"sensorManagementCalibrationReadinessGood" = "Dit is een goed moment om te kalibreren.";
+"sensorManagementCalibrationSafetyFooter" = "Kalibreer alleen als u weet hoe u dit veilig doet.";
+"sensorManagementLargeCalibrationDifferenceWarningFormat" = "Mogelijk werkt deze kalibratie niet. Probeer elke kalibratiewijziging te beperken tot maximaal %@ per keer.";
+"sensorHealthPersistentNoiseTitle" = "Zeer hoge sensorruis";
+"sensorHealthPersistentNoiseGuidance" = "Zeer hoge ruis gedurende 12 uur. Overweeg de sensor te vervangen als dit aanhoudt.";
+"sensorHealthFlatlineTitle" = "Het sensorsignaal is vlak";
+"sensorHealthFlatlineGuidance" = "Metingen 30 min. onveranderd. Sensor mogelijk defect of verlopen.";
+"sensorHealthTemporaryIssueTitle" = "Tijdelijk sensorprobleem";
+"sensorHealthTemporaryIssueGuidance" = "Tijdelijk sensorprobleem sinds 3 uur. Controleer met een bloedglucosemeter en volg de aanwijzingen van de fabrikant.";
+"sensorHealthSensorFailedTitle" = "Sensor defect";
+"sensorHealthSensorFailedGuidance" = "Sensorfout gemeld. Vervang de sensor.";
+"sensorHealthTransmitterFailedTitle" = "Zender defect";
+"sensorHealthTransmitterFailedGuidance" = "Zenderfout gemeld. Controleer of vervang de zender.";
+"connectingToCGM" = "Verbinden met CGM...";
+"reconnectingToCGM" = "Opnieuw verbinden met CGM...";
+
+/* Dexcom G6 sensor-label scanning */
+"scanWithCamera" = "Scannen met camera";
+"manuallyEnterSensorCode" = "Code handmatig invoeren";
+"dexcomG6ManualSensorCodeMessage" = "Voer de viercijferige kalibratiecode van het sensorlabel in.";
+"chooseSensorLabelPhoto" = "Foto kiezen";
+"readingSensorLabel" = "Sensorlabel lezen...";
+"scanSensorLabel" = "Sensorlabel scannen";
+"sensorCodeScannerGuidance" = "Plaats de Data Matrix binnen het kader.";
+"sensorCodeScannerTorch" = "Zaklamp";
+"cameraAccessRequired" = "Cameratoegang vereist";
+"cameraAccessRequiredMessage" = "Sta cameratoegang toe in Instellingen, voer de code handmatig in of kies een foto.";
+"openSettings" = "Open Instellingen";
+"cameraUnavailable" = "Camera niet beschikbaar";
+"cameraUnavailableMessage" = "Voer de sensorcode handmatig in of kies een foto.";
+"sensorInformationTitle" = "Sensorinformatie";
+"sensorLotNumber" = "Lotnummer";
+"sensorSerialNumberMetadata" = "Serienummer sensor";
+"sensorLabelReviewFooter" = "Controleer je keuze en eventuele etiketgegevens en tik op Doorgaan.";
+"sensorLabelScanFailed" = "Sensorlabel niet gelezen";
+"multipleSensorLabelsFound" = "De foto bevat meer dan één sensorlabel. Kies een foto met één label.";
+"noSensorLabelFound" = "Er is geen geldig Dexcom G6-sensorlabel in de foto gevonden.";
+"invalidSensorLabelFound" = "Er is een Data Matrix gevonden, maar dit was geen geldig Dexcom G6-sensorlabel.";
+"sensorLabelPhotoUnreadable" = "De geselecteerde foto kon niet worden gelezen.";
+"sensorCodeMetadata" = "Sensorcode";
+"scannedSensorLabelCode" = "Code van gescand label";
+"noCodeSensorSessionValue" = "0000 (Sessie zonder code)";
+"sensorCodeUnknown" = "Onbekend";
+
+"sensorManagementCalibrationInProgress" = "Kalibratie bezig...";
+"sensorManagementCalibrationQueued" = "In wachtrij";
+"sensorManagementCalibrationSent" = "Verzonden, wacht op antwoord";
+"sensorManagementCalibrationSentShort" = "Verzonden";
+"sensorManagementCalibrationCompletedShort" = "Voltooid";
+"sensorManagementCalibrationRejectedShort" = "Afgewezen";
+"sensorManagementCalibrationErrorShort" = "Fout";
+"sensorManagementCalibrationProcessing" = "Wordt verwerkt";
+"sensorManagementCalibrationCompletedHigh" = "Voltooid, hoge betrouwbaarheid";
+"sensorManagementCalibrationCompletedLow" = "Voltooid, lage betrouwbaarheid";
+"sensorManagementCalibrationRejectedFormat" = "Afgewezen: %@";
+"sensorManagementCalibrationNotPermitted" = "Kalibratie niet toegestaan";
+"sensorManagementCalibrationNotPermittedNote" = "De zender staat kalibratie momenteel niet toe.";
+"sensorManagementCalibrationRejectedRange" = "Waarde buiten bereik";
+"sensorManagementCalibrationRejectedTime" = "Ongeldige kalibratietijd";
+"sensorManagementCalibrationRejectedDuplicate" = "Al ingevoerd";
+"sensorManagementCalibrationRejectedBounds" = "Controle van grenzen mislukt";
+"sensorManagementCalibrationRejectedUnknown" = "Onbekende reden";
+"sensorManufactureDate" = "Productiedatum";
+"sensorExpirationDate" = "Vervaldatum";
+"sensorManagementWaitingForSensorStart" = "Wachten op sensorstart";
+"sensorManagementTransmitterExpiredTitle" = "Zender verlopen";
+"sensorManagementTransmitterExpiredMessage" = "Deze zender is verlopen. Er kan geen nieuwe sensorsessie worden gestart.";
+"sensorManagementAnubisRestartSuggestion" = "Start de Anubis-zender opnieuw voordat je een nieuwe sensorsessie probeert te starten.";
+"sensorManagementStatusWarmingUp" = "Opwarmen";
+"sensorCodeContinue" = "Doorgaan";
+"useWithoutSensorCode" = "Zonder code gebruiken";
+"noSensorCode" = "Geen code (0000)";
+"dexcomG7SelectSensorCodeMessage" = "Scan de huidige applicator of kies een foto om de viercijferige koppelingscode te lezen. Controleer de geselecteerde code en tik op Doorgaan.";
+"noSensorCodeSelectedTitle" = "Doorgaan zonder sensorcode?";
+"noSensorCodeSelectedMessage" = "Als er al een sensorsessie actief is op de zender, gebruikt de app die sessie met de bestaande kalibratievereisten.\n\nEen nieuwe sessie zonder code vereist kalibraties na het opwarmen en daarna periodiek. Het uitschakelen van de kalibratieherinnering van de app neemt deze vereisten niet weg.";
+"showHideGlucoseChartTitle" = "Grafiek";
+"manualSensorCodeEntryFooter" = "Als je het etiket niet kunt scannen of geen foto kunt gebruiken, voer je de viercijferige code handmatig in.";
+"useWithoutSensorCodeFooter" = "Als je de code niet hebt of een sensorsessie wilt gebruiken die al op de zender actief is, kies dan Zonder code gebruiken.";
+
+// Glucose adjustment safety and separate curve controls
+"postProcessingAdjustment" = "Glucoseaanpassing";
+"postProcessingSmoothing" = "Glucoseafvlakking";
+"postProcessingCurveAdjustment" = "Curveaanpassing";
+"postProcessingEnableGlucoseAdjustment" = "Glucoseaanpassing inschakelen?";
+"postProcessingEnableCurveAdjustment" = "Curveaanpassing inschakelen?";
+"postProcessingEnableGlucoseSmoothing" = "Glucoseafvlakking inschakelen?";
+"postProcessingGlucoseAdjustmentWarning" = "Glucoseaanpassing telt een vaste offset op bij de sensorwaarden of trekt deze ervan af. Schakel dit alleen in nadat je bij stabiele glucose een constant verschil met vingerprikmetingen hebt bevestigd. Grote of aanhoudende verschillen kunnen wijzen op een onbetrouwbare sensor.";
+"postProcessingCurveAdjustmentWarning" = "Curveaanpassing is een geavanceerde functie die de schaal van glucosewaarden wijzigt. Schakel dit alleen in als je begrijpt hoe Schaal en Nadruk je waarden beïnvloeden.";
+"postProcessingGlucoseSmoothingWarning" = "Glucoseafvlakking vermindert sprongen, ruis en schommelingen in sensorwaarden, maar kan snelle glucoseveranderingen vertragen of afzwakken. Schakel dit alleen in als je begrijpt hoe het je waarden beïnvloedt. Afvlakking kan een onnauwkeurige sensor niet corrigeren.";
+"postProcessingLargeOffsetWarning" = "Grote glucose-offset. Controleer met een vingerprik wanneer de glucose stabiel is. Aanhoudende grote verschillen kunnen wijzen op een onbetrouwbare sensor.";
+"postProcessingOffsetLimit" = "De offset overschrijdt het maximum van ±%@. Verlaag de offset om deze aanpassing toe te passen.";
+"postProcessingOffsetAccessibility" = "Glucose-offset: %@";
+"postProcessingInvalidAdjustment" = "De aanpassing kon niet worden toegepast. Controleer de offset en schaal.";
+
+"postProcessingAdjustmentUnavailableNativeCalibration" = "Aanpassing van de offset en vorm is niet beschikbaar omdat deze CGM een eigen kalibratie gebruikt.";
+
+"postProcessingWarningAgreement" = "Tik alleen op OK als je deze functie begrijpt en ermee instemt om deze in te schakelen.";
+
+"postProcessingPreviousReadings" = "Eerdere metingen afvlakken";
+"postProcessingPreviousReadingsFooter" = "Vlakt eerdere metingen op de grafiek af wanneer nieuwe metingen binnenkomen. De meest recente meting blijft ongewijzigd.";
+"postProcessingLatestReading" = "Laatste meting afvlakken";
+"postProcessingLatestReadingFooter" = "Dempt onverwachte stijgingen of dalingen in de laatste glucosemeting op basis van de metingen van de afgelopen 10–20 minuten. Deze optie heeft alleen invloed op de laatste meting.";
+"postProcessingLatestReadingOff" = "Uit";
+"postProcessingLatestReadingDisabled" = "Afvlakking van de laatste meting is uitgeschakeld";
+"postProcessingLatestReadingWarning" = "Het afvlakken van de laatste meting kan werkelijke glucoseveranderingen minder sterk of later tonen en invloed hebben op het moment waarop glucosewaarschuwingen afgaan. Andere apps kunnen voor dezelfde meting een andere waarde tonen.";
+
+"postProcessingOffset" = "Verschuiving";
+"postProcessingCurve" = "Curve";
+"postProcessingBoth" = "Beide";
+"postProcessingOffsetAndCurve" = "Verschuiving en curve";
+"postProcessingMode" = "Modus";
+"postProcessingUnavailable" = "Niet beschikbaar";
+"postProcessingExpanded" = "Uitgeklapt";
+"postProcessingCollapsed" = "Ingeklapt";
+"postProcessingReferenceGlucose" = "Referentieglucose";
+"postProcessingEnterReferenceGlucose" = "Referentieglucose invoeren";
+"postProcessingDecrease" = "Verlaag %@";
+"postProcessingIncrease" = "Verhoog %@";
+"postProcessingLight" = "Licht";
+"postProcessingMedium" = "Gemiddeld";
+"postProcessingStrong" = "Sterk";
+"postProcessingCurveShape" = "Vorm";
+"postProcessingOffsetBgCheckHint" = "Eén recente bloedglucosemeting aanbevolen";
+"postProcessingScaleBgCheckHint" = "Twee recente bloedglucosemetingen aanbevolen";

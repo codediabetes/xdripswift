@@ -5,6 +5,7 @@
 
 /// timestamp of glucose reading
 "timestamp" = "Timestamp";
+"backfilledAtFooterFormat" = "تمت التعبئة الخلفية %@";
 
 /// glucose reading
 "glucoseReadingTitle" = "Glucose Reading";
@@ -38,3 +39,15 @@
 
 /// the slope arrow of the glucose reading
 "slopeArrow" = "Slope arrow";
+
+"glucoseRange" = "نطاق الغلوكوز";
+"bgRangeUrgent" = "عاجل";
+"bgRangeNotUrgent" = "غير عاجل";
+"bgRangeInRange" = "ضمن النطاق";
+
+"alsoCollectedByWatch" = "جمعتها Watch أيضًا";
+
+// Direct to Watch setup and diagnosis
+"receivedViaWatchAtFooterFormat" = "استُلم عبر Watch في %@";
+"backfilledViaWatchAtFooterFormat" = "استُكمل عبر Watch في %@";
+"receivedViaWatch" = "استُلم عبر Watch";

@@ -36,7 +36,7 @@
 "success" = "Успешно";
 "failed" = "Не успешно";
 "dexcomBatteryTooLow" = "Батарея трансмиттера слишком разряжена!";
-"enterSensorCode" = "если у вас нет кода датчика, используйте 0000, но имейте в виду, что вы не получите показания, пока не откалибруете";
+"enterSensorCode" = "Отсканируйте этикетку сенсора или выберите фото, чтобы прочитать код сенсора.";
 "stopSensorConfirmation" = "Вы уверены, что хотите остановить датчик?";
 
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,7 +59,7 @@
 "sensorDuration" = "Sensor Duration";
 
 /// nightscout is not enabled
-"nightscoutURLMissing" = "Nightscout URL missing";
+"nightscoutURLMissing" = "URL missing";
 
 /// ask the user to disconnect and reconnect the sensor
 "reconnectLibreDataSource" = "Disconnect and reconnect Libre sensor";
@@ -69,3 +69,167 @@
 
 /// no data source is enabled or connected
 "noDataSourceConnected" = "No CGM data source connected";
+
+"postProcessingFiveMinuteReadings" = "5-minute readings";
+"postProcessingAlgorithm" = "Algorithm";
+"sensorLifetimeRemainingFormat" = "Осталось %@";
+"postProcessingAlgorithmSavitzkyGolay" = "Savitzky-Golay";
+"postProcessingAlgorithmSavitzkyGolayDescription" = "Фильтр Хэмпела сначала ослабляет единичные выбросы. Затем фильтр Савицкого-Голея сглаживает кривую, сохраняя общую форму пиков и провалов.";
+
+"sensorManagementNoiseTitle" = "Шум сенсора";
+"sensorManagementNoiseShortTerm" = "Последние 30 минут";
+"sensorManagementNoiseLongTerm" = "Последние 4 часа";
+"sensorManagementNoiseCollecting" = "Сбор данных";
+"sensorManagementNoiseLow" = "Низкий";
+"sensorManagementNoiseElevated" = "Повышенный";
+"sensorManagementNoiseVeryHigh" = "Очень высокий";
+"sensorManagementNoiseExtreme" = "Экстремальный";
+"sensorManagementNoiseFlatline" = "Сенсор, вероятно, вышел из строя.";
+"sensorNoiseWarningExtremeTitle" = "Экстремальный шум сенсора";
+"sensorNoiseWarningPersistentTitle" = "Постоянный шум сенсора";
+"sensorNoiseWarningFlatlineTitle" = "Сигнал сенсора плоский";
+"sensorNoiseHistoryTitle" = "История шума";
+"sensorNoiseHistoryCurrentTitle" = "Текущие измерения";
+"sensorNoiseHistoryChartTitle" = "Шум во времени";
+"sensorNoiseHistoryRangeTitle" = "Период";
+"sensorNoiseHistoryDayRange" = "1d";
+"sensorNoiseHistoryThreeDayRange" = "3 дн.";
+"sensorNoiseHistoryWeekRange" = "7 дн.";
+"sensorNoiseHistoryAllRange" = "Всё";
+"sensorNoiseHistoryShortCompact" = "30 мин";
+"sensorNoiseHistoryLongCompact" = "4 ч";
+"sensorNoiseHistoryLoading" = "Создание истории сенсора";
+"sensorNoiseHistoryNoDataTitle" = "Пока недостаточно данных о шуме";
+"sensorNoiseHistoryNoDataMessage" = "График появится после накопления достаточного количества показаний сенсора.";
+"sensorNoiseHistoryChartAccessibility" = "График истории шума сенсора";
+"pumpBattery" = "Батарея";
+"pumpReservoir" = "Резервуар";
+"sensorManagementSessionLifetime" = "Elapsed / Remaining";
+"sensorManagementSessionDetails" = "Session Details";
+"sensorManagementCalibrationOpenTitle" = "Calibration Details";
+"sensorManagementCGMType" = "CGM Type";
+"sensorManagementLastCalibration" = "Последняя";
+"sensorManagementStatusActive" = "Sensor Active";
+"sensorManagementStarted" = "Started";
+"sensorManagementEnds" = "Ends";
+"sensorHealthPersistentNoiseTitle" = "Очень высокий шум сенсора";
+"sensorHealthPersistentNoiseGuidance" = "Очень высокий шум в течение 12 часов. Если он сохраняется, рассмотрите замену сенсора.";
+"sensorHealthFlatlineTitle" = "Сигнал сенсора не меняется";
+"sensorHealthFlatlineGuidance" = "Показания не менялись 30 мин. Возможны отказ или окончание срока работы сенсора.";
+"sensorHealthTemporaryIssueTitle" = "Временная проблема с сенсором";
+"sensorHealthTemporaryIssueGuidance" = "Временная проблема с сенсором в течение 3 часов. Проверьте глюкометром и следуйте рекомендациям производителя.";
+"sensorHealthSensorFailedTitle" = "Отказ сенсора";
+"sensorHealthSensorFailedGuidance" = "Сообщается об отказе сенсора. Замените сенсор.";
+"sensorHealthTransmitterFailedTitle" = "Отказ передатчика";
+"sensorHealthTransmitterFailedGuidance" = "Сообщается об отказе передатчика. Проверьте или замените его.";
+"connectingToCGM" = "Подключение к CGM...";
+"reconnectingToCGM" = "Переподключение к CGM...";
+
+/* Dexcom G6 sensor-label scanning */
+"scanWithCamera" = "Сканировать камерой";
+"manuallyEnterSensorCode" = "Ввести код вручную";
+"dexcomG6ManualSensorCodeMessage" = "Введите четырёхзначный код калибровки с этикетки сенсора.";
+"chooseSensorLabelPhoto" = "Выбрать фото";
+"readingSensorLabel" = "Чтение этикетки сенсора...";
+"scanSensorLabel" = "Сканировать этикетку сенсора";
+"sensorCodeScannerGuidance" = "Поместите Data Matrix внутри рамки.";
+"sensorCodeScannerTorch" = "Фонарик";
+"cameraAccessRequired" = "Требуется доступ к камере";
+"cameraAccessRequiredMessage" = "Разрешите доступ к камере в Настройках, введите код вручную или выберите фото.";
+"openSettings" = "Открыть Настройки";
+"cameraUnavailable" = "Камера недоступна";
+"cameraUnavailableMessage" = "Введите код сенсора вручную или выберите фото.";
+"sensorInformationTitle" = "Информация о сенсоре";
+"sensorLotNumber" = "Номер партии";
+"sensorSerialNumberMetadata" = "Серийный номер сенсора";
+"sensorLabelReviewFooter" = "Проверьте свой выбор и данные этикетки, если они есть, затем нажмите «Продолжить».";
+"sensorLabelScanFailed" = "Этикетка сенсора не прочитана";
+"multipleSensorLabelsFound" = "На фото несколько этикеток сенсора. Выберите фото с одной этикеткой.";
+"noSensorLabelFound" = "На фото не найдена допустимая этикетка сенсора Dexcom G6.";
+"invalidSensorLabelFound" = "Найден код Data Matrix, но это не допустимая этикетка сенсора Dexcom G6.";
+"sensorLabelPhotoUnreadable" = "Не удалось прочитать выбранное фото.";
+"sensorCodeMetadata" = "Код сенсора";
+"scannedSensorLabelCode" = "Код со сканированной этикетки";
+"noCodeSensorSessionValue" = "0000 (Сеанс без кода)";
+"sensorCodeUnknown" = "Неизвестно";
+
+"sensorManagementCalibrationInProgress" = "Калибровка выполняется...";
+"sensorManagementCalibrationQueued" = "В очереди";
+"sensorManagementCalibrationSent" = "Отправлено, ожидание ответа";
+"sensorManagementCalibrationSentShort" = "Отправлено";
+"sensorManagementCalibrationCompletedShort" = "Завершено";
+"sensorManagementCalibrationRejectedShort" = "Отклонено";
+"sensorManagementCalibrationErrorShort" = "Ошибка";
+"sensorManagementCalibrationProcessing" = "Обработка";
+"sensorManagementCalibrationCompletedHigh" = "Завершено, высокая точность";
+"sensorManagementCalibrationCompletedLow" = "Завершено, низкая точность";
+"sensorManagementCalibrationRejectedFormat" = "Отклонено: %@";
+"sensorManagementCalibrationNotPermitted" = "Калибровка не разрешена";
+"sensorManagementCalibrationNotPermittedNote" = "Передатчик сейчас не разрешает калибровку.";
+"sensorManagementCalibrationRejectedRange" = "Значение вне диапазона";
+"sensorManagementCalibrationRejectedTime" = "Недопустимое время калибровки";
+"sensorManagementCalibrationRejectedDuplicate" = "Уже введено";
+"sensorManagementCalibrationRejectedBounds" = "Ошибка проверки границ";
+"sensorManagementCalibrationRejectedUnknown" = "Неизвестная причина";
+"sensorManufactureDate" = "Дата изготовления";
+"sensorExpirationDate" = "Срок годности";
+"sensorManagementWaitingForSensorStart" = "Ожидание запуска сенсора";
+"sensorManagementTransmitterExpiredTitle" = "Срок службы передатчика истёк";
+"sensorManagementTransmitterExpiredMessage" = "Срок службы этого передатчика истёк. Запустить новый сеанс сенсора нельзя.";
+"sensorManagementAnubisRestartSuggestion" = "Перезапустите передатчик Anubis перед началом нового сеанса сенсора.";
+"sensorManagementStatusWarmingUp" = "Прогрев";
+"sensorCodeContinue" = "Продолжить";
+"useWithoutSensorCode" = "Использовать без кода";
+"noSensorCode" = "Без кода (0000)";
+"dexcomG7SelectSensorCodeMessage" = "Отсканируйте текущий аппликатор или выберите фото, чтобы прочитать четырёхзначный код сопряжения. Проверьте выбранный код и нажмите «Продолжить».";
+"noSensorCodeSelectedTitle" = "Продолжить без кода сенсора?";
+"noSensorCodeSelectedMessage" = "Если на передатчике уже запущен сеанс сенсора, приложение будет использовать его с существующими требованиями к калибровке.\n\nЗапуск нового сеанса без кода требует калибровок после прогрева и периодически в дальнейшем. Отключение напоминания о калибровке в приложении не отменяет эти требования.";
+"showHideGlucoseChartTitle" = "График";
+"manualSensorCodeEntryFooter" = "Если не удаётся отсканировать этикетку или использовать фото, введите четырёхзначный код вручную.";
+"useWithoutSensorCodeFooter" = "Если у вас нет кода или вы хотите использовать сеанс сенсора, уже запущенный на передатчике, выберите «Использовать без кода».";
+
+// Glucose adjustment safety and separate curve controls
+"postProcessingAdjustment" = "Коррекция глюкозы";
+"postProcessingSmoothing" = "Сглаживание глюкозы";
+"postProcessingCurveAdjustment" = "Коррекция кривой";
+"postProcessingEnableGlucoseAdjustment" = "Включить коррекцию глюкозы?";
+"postProcessingEnableCurveAdjustment" = "Включить коррекцию кривой?";
+"postProcessingEnableGlucoseSmoothing" = "Включить сглаживание глюкозы?";
+"postProcessingGlucoseAdjustmentWarning" = "Коррекция глюкозы прибавляет к показаниям сенсора или вычитает из них фиксированное смещение. Включайте её только после подтверждения постоянной разницы с измерениями из пальца при стабильной глюкозе. Большие или длительные расхождения могут указывать на ненадёжный сенсор.";
+"postProcessingCurveAdjustmentWarning" = "Коррекция кривой — расширенная функция, изменяющая масштабирование значений глюкозы. Включайте её только если понимаете, как масштаб и акцент влияют на показания.";
+"postProcessingGlucoseSmoothingWarning" = "Сглаживание глюкозы уменьшает скачки, шум и колебания показаний сенсора, но может задерживать или ослаблять быстрые изменения глюкозы. Включайте его только если понимаете его влияние на показания. Сглаживание не может исправить неточный сенсор.";
+"postProcessingLargeOffsetWarning" = "Большое смещение глюкозы. Проверьте измерением из пальца при стабильной глюкозе. Длительные большие расхождения могут указывать на ненадёжный сенсор.";
+"postProcessingOffsetLimit" = "Смещение превышает максимум ±%@. Уменьшите смещение, чтобы применить коррекцию.";
+"postProcessingOffsetAccessibility" = "Смещение глюкозы: %@";
+"postProcessingInvalidAdjustment" = "Не удалось применить коррекцию. Проверьте значения смещения и масштаба.";
+
+"postProcessingAdjustmentUnavailableNativeCalibration" = "Настройка смещения и формы недоступна, поскольку этот CGM использует встроенную калибровку.";
+
+"postProcessingWarningAgreement" = "Нажимайте «ОК», только если вы понимаете эту функцию и согласны её включить.";
+
+"postProcessingPreviousReadings" = "Сглаживать предыдущие показания";
+"postProcessingPreviousReadingsFooter" = "Сглаживает предыдущие показания на графике по мере поступления новых. Самое свежее показание не меняется.";
+"postProcessingLatestReading" = "Сглаживать последнее показание";
+"postProcessingLatestReadingFooter" = "Смягчает неожиданный рост или падение в последнем показании глюкозы с учётом измерений за последние 10–20 минут. При включении влияет только на последнее показание.";
+"postProcessingLatestReadingOff" = "Выкл.";
+"postProcessingLatestReadingDisabled" = "Сглаживание последнего показания выключено";
+"postProcessingLatestReadingWarning" = "Сглаживание последнего показания может ослабить или задержать отображение реальных изменений глюкозы и повлиять на время срабатывания предупреждений. Другие приложения могут показывать другое значение для того же измерения.";
+
+"postProcessingOffset" = "Смещение";
+"postProcessingCurve" = "Кривая";
+"postProcessingBoth" = "Оба";
+"postProcessingOffsetAndCurve" = "Смещение и кривая";
+"postProcessingMode" = "Режим";
+"postProcessingUnavailable" = "Недоступно";
+"postProcessingExpanded" = "Развёрнуто";
+"postProcessingCollapsed" = "Свёрнуто";
+"postProcessingReferenceGlucose" = "Референсное значение глюкозы";
+"postProcessingEnterReferenceGlucose" = "Ввести референсное значение глюкозы";
+"postProcessingDecrease" = "Уменьшить: %@";
+"postProcessingIncrease" = "Увеличить: %@";
+"postProcessingLight" = "Слабое";
+"postProcessingMedium" = "Среднее";
+"postProcessingStrong" = "Сильное";
+"postProcessingCurveShape" = "Форма";
+"postProcessingOffsetBgCheckHint" = "Рекомендуется один недавний замер глюкозы крови";
+"postProcessingScaleBgCheckHint" = "Рекомендуются два недавних замера глюкозы крови";

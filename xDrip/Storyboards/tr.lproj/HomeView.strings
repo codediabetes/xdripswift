@@ -36,7 +36,7 @@
 "success" = "Başarı";
 "failed" = "Başarısız oldu";
 "dexcomBatteryTooLow" = "Verici pili çok düşük!";
-"enterSensorCode" = "sensör kodunuz yoksa 0000 kullanın, ancak kalibre edene kadar okuma almayacağınızı unutmayın.";
+"enterSensorCode" = "Sensör kodunu okumak için sensör etiketini tarayın veya bir fotoğraf seçin.";
 "stopSensorConfirmation" = "Sensörü durdurmak istediğinizden emin misiniz?";
 
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,7 +59,7 @@
 "sensorDuration" = "Sensor Duration";
 
 /// nightscout is not enabled
-"nightscoutURLMissing" = "Nightscout URL missing";
+"nightscoutURLMissing" = "URL missing";
 
 /// ask the user to disconnect and reconnect the sensor
 "reconnectLibreDataSource" = "Disconnect and reconnect Libre sensor";
@@ -69,3 +69,167 @@
 
 /// no data source is enabled or connected
 "noDataSourceConnected" = "No CGM data source connected";
+
+"postProcessingFiveMinuteReadings" = "5-minute readings";
+"postProcessingAlgorithm" = "Algorithm";
+"sensorLifetimeRemainingFormat" = "%@ kaldı";
+"postProcessingAlgorithmSavitzkyGolay" = "Savitzky-Golay";
+"postProcessingAlgorithmSavitzkyGolayDescription" = "Hampel filtresi önce tekil aykırı değerleri azaltır. Ardından Savitzky-Golay, tepe ve diplerin genel şeklini koruyarak eğriyi yumuşatır.";
+
+"sensorManagementNoiseTitle" = "Sensör gürültüsü";
+"sensorManagementNoiseShortTerm" = "Son 30 dakika";
+"sensorManagementNoiseLongTerm" = "Son 4 saat";
+"sensorManagementNoiseCollecting" = "Veriler toplanıyor";
+"sensorManagementNoiseLow" = "Düşük";
+"sensorManagementNoiseElevated" = "Artmış";
+"sensorManagementNoiseVeryHigh" = "Çok yüksek";
+"sensorManagementNoiseExtreme" = "Aşırı";
+"sensorManagementNoiseFlatline" = "Sensör büyük olasılıkla arızalandı.";
+"sensorNoiseWarningExtremeTitle" = "Aşırı sensör gürültüsü";
+"sensorNoiseWarningPersistentTitle" = "Kalıcı sensör gürültüsü";
+"sensorNoiseWarningFlatlineTitle" = "Sensör sinyali düz";
+"sensorNoiseHistoryTitle" = "Gürültü geçmişi";
+"sensorNoiseHistoryCurrentTitle" = "Mevcut ölçümler";
+"sensorNoiseHistoryChartTitle" = "Zaman içinde gürültü";
+"sensorNoiseHistoryRangeTitle" = "Zaman aralığı";
+"sensorNoiseHistoryDayRange" = "1d";
+"sensorNoiseHistoryThreeDayRange" = "3 gün";
+"sensorNoiseHistoryWeekRange" = "7 gün";
+"sensorNoiseHistoryAllRange" = "Tümü";
+"sensorNoiseHistoryShortCompact" = "30 dk";
+"sensorNoiseHistoryLongCompact" = "4 sa";
+"sensorNoiseHistoryLoading" = "Sensör geçmişi oluşturuluyor";
+"sensorNoiseHistoryNoDataTitle" = "Henüz yeterli gürültü verisi yok";
+"sensorNoiseHistoryNoDataMessage" = "Yeterli sensör okuması toplandıktan sonra grafik görünecektir.";
+"sensorNoiseHistoryChartAccessibility" = "Sensör gürültüsü geçmişi grafiği";
+"pumpBattery" = "Pil";
+"pumpReservoir" = "Rezervuar";
+"sensorManagementSessionLifetime" = "Elapsed / Remaining";
+"sensorManagementSessionDetails" = "Session Details";
+"sensorManagementCalibrationOpenTitle" = "Calibration Details";
+"sensorManagementCGMType" = "CGM Type";
+"sensorManagementLastCalibration" = "Son";
+"sensorManagementStatusActive" = "Sensor Active";
+"sensorManagementStarted" = "Started";
+"sensorManagementEnds" = "Ends";
+"sensorHealthPersistentNoiseTitle" = "Çok Yüksek Sensör Gürültüsü";
+"sensorHealthPersistentNoiseGuidance" = "12 saattir çok yüksek gürültü. Devam ederse sensörü değiştirmeyi düşünün.";
+"sensorHealthFlatlineTitle" = "Sensör Sinyali Sabit";
+"sensorHealthFlatlineGuidance" = "Ölçümler 30 dk. değişmedi. Sensör arızalanmış veya süresi dolmuş olabilir.";
+"sensorHealthTemporaryIssueTitle" = "Geçici Sensör Sorunu";
+"sensorHealthTemporaryIssueGuidance" = "3 saattir geçici sensör sorunu. Ölçüm cihazıyla kontrol edin ve üreticinin talimatlarını izleyin.";
+"sensorHealthSensorFailedTitle" = "Sensör Arızası";
+"sensorHealthSensorFailedGuidance" = "Sensör arızası bildirildi. Sensörü değiştirin.";
+"sensorHealthTransmitterFailedTitle" = "Verici Arızası";
+"sensorHealthTransmitterFailedGuidance" = "Verici arızası bildirildi. Kontrol edin veya değiştirin.";
+"connectingToCGM" = "CGM'ye bağlanıyor...";
+"reconnectingToCGM" = "CGM'ye yeniden bağlanıyor...";
+
+/* Dexcom G6 sensor-label scanning */
+"scanWithCamera" = "Kamerayla Tara";
+"manuallyEnterSensorCode" = "Kodu Elle Girin";
+"dexcomG6ManualSensorCodeMessage" = "Sensör etiketindeki dört haneli kalibrasyon kodunu girin.";
+"chooseSensorLabelPhoto" = "Fotoğraf Seç";
+"readingSensorLabel" = "Sensör etiketi okunuyor...";
+"scanSensorLabel" = "Sensör Etiketini Tara";
+"sensorCodeScannerGuidance" = "Data Matrix'i çerçevenin içine yerleştirin.";
+"sensorCodeScannerTorch" = "El feneri";
+"cameraAccessRequired" = "Kamera Erişimi Gerekli";
+"cameraAccessRequiredMessage" = "Ayarlar’dan kamera erişimine izin verin, kodu elle girin veya bir fotoğraf seçin.";
+"openSettings" = "Ayarları Aç";
+"cameraUnavailable" = "Kamera Kullanılamıyor";
+"cameraUnavailableMessage" = "Sensör kodunu elle girin veya bir fotoğraf seçin.";
+"sensorInformationTitle" = "Sensör Bilgileri";
+"sensorLotNumber" = "Lot Numarası";
+"sensorSerialNumberMetadata" = "Sensör Seri Numarası";
+"sensorLabelReviewFooter" = "Seçiminizi ve varsa etiket bilgilerini kontrol edin, ardından Devam düğmesine dokunun.";
+"sensorLabelScanFailed" = "Sensör Etiketi Okunamadı";
+"multipleSensorLabelsFound" = "Fotoğrafta birden fazla sensör etiketi var. Tek etiket içeren bir fotoğraf seçin.";
+"noSensorLabelFound" = "Fotoğrafta geçerli bir Dexcom G6 sensör etiketi bulunamadı.";
+"invalidSensorLabelFound" = "Bir Data Matrix bulundu ancak geçerli bir Dexcom G6 sensör etiketi değildi.";
+"sensorLabelPhotoUnreadable" = "Seçilen fotoğraf okunamadı.";
+"sensorCodeMetadata" = "Sensör Kodu";
+"scannedSensorLabelCode" = "Taranan Etiket Kodu";
+"noCodeSensorSessionValue" = "0000 (Kodsuz oturum)";
+"sensorCodeUnknown" = "Bilinmiyor";
+
+"sensorManagementCalibrationInProgress" = "Kalibrasyon devam ediyor...";
+"sensorManagementCalibrationQueued" = "Sırada";
+"sensorManagementCalibrationSent" = "Gönderildi, yanıt bekleniyor";
+"sensorManagementCalibrationSentShort" = "Gönderildi";
+"sensorManagementCalibrationCompletedShort" = "Tamamlandı";
+"sensorManagementCalibrationRejectedShort" = "Reddedildi";
+"sensorManagementCalibrationErrorShort" = "Hata";
+"sensorManagementCalibrationProcessing" = "İşleniyor";
+"sensorManagementCalibrationCompletedHigh" = "Tamamlandı, yüksek güven";
+"sensorManagementCalibrationCompletedLow" = "Tamamlandı, düşük güven";
+"sensorManagementCalibrationRejectedFormat" = "Reddedildi: %@";
+"sensorManagementCalibrationNotPermitted" = "Kalibrasyona izin verilmiyor";
+"sensorManagementCalibrationNotPermittedNote" = "Verici şu anda kalibrasyona izin vermiyor.";
+"sensorManagementCalibrationRejectedRange" = "Değer aralık dışında";
+"sensorManagementCalibrationRejectedTime" = "Geçersiz kalibrasyon zamanı";
+"sensorManagementCalibrationRejectedDuplicate" = "Zaten girildi";
+"sensorManagementCalibrationRejectedBounds" = "Sınır kontrolü başarısız";
+"sensorManagementCalibrationRejectedUnknown" = "Bilinmeyen neden";
+"sensorManufactureDate" = "Üretim Tarihi";
+"sensorExpirationDate" = "Son Kullanma Tarihi";
+"sensorManagementWaitingForSensorStart" = "Sensörün başlaması bekleniyor";
+"sensorManagementTransmitterExpiredTitle" = "Vericinin süresi doldu";
+"sensorManagementTransmitterExpiredMessage" = "Bu vericinin süresi doldu. Yeni bir sensör oturumu başlatılamaz.";
+"sensorManagementAnubisRestartSuggestion" = "Yeni bir sensör oturumu başlatmayı denemeden önce Anubis vericisini yeniden başlatın.";
+"sensorManagementStatusWarmingUp" = "Isınıyor";
+"sensorCodeContinue" = "Devam";
+"useWithoutSensorCode" = "Kodsuz Kullan";
+"noSensorCode" = "Kod Yok (0000)";
+"dexcomG7SelectSensorCodeMessage" = "Dört haneli eşleştirme kodunu okumak için mevcut aplikatörü tarayın veya bir fotoğraf seçin. Seçilen kodu kontrol edin, ardından Devam düğmesine dokunun.";
+"noSensorCodeSelectedTitle" = "Sensör kodu olmadan devam edilsin mi?";
+"noSensorCodeSelectedMessage" = "Vericide zaten bir sensör oturumu çalışıyorsa uygulama bu oturumu mevcut kalibrasyon gereksinimleriyle kullanır.\n\nKodsuz yeni bir oturum başlatmak, ısınmadan sonra ve ardından düzenli aralıklarla kalibrasyon gerektirir. Uygulamanın kalibrasyon hatırlatıcısını kapatmak bu gereksinimleri ortadan kaldırmaz.";
+"showHideGlucoseChartTitle" = "Grafik";
+"manualSensorCodeEntryFooter" = "Etiketi tarayamıyor veya fotoğraf kullanamıyorsanız dört haneli kodu elle girin.";
+"useWithoutSensorCodeFooter" = "Kodunuz yoksa veya vericide zaten çalışan bir sensör oturumunu kullanmak istiyorsanız Kodsuz Kullan seçeneğini seçin.";
+
+// Glucose adjustment safety and separate curve controls
+"postProcessingAdjustment" = "Glikoz Ayarı";
+"postProcessingSmoothing" = "Glikoz Yumuşatma";
+"postProcessingCurveAdjustment" = "Eğri Ayarı";
+"postProcessingEnableGlucoseAdjustment" = "Glikoz Ayarı etkinleştirilsin mi?";
+"postProcessingEnableCurveAdjustment" = "Eğri Ayarı etkinleştirilsin mi?";
+"postProcessingEnableGlucoseSmoothing" = "Glikoz Yumuşatma etkinleştirilsin mi?";
+"postProcessingGlucoseAdjustmentWarning" = "Glikoz Ayarı, sensör okumalarına sabit bir ofset ekler veya çıkarır. Yalnızca glikoz sabitken parmak ucu ölçümleriyle tutarlı bir fark olduğunu doğruladıktan sonra etkinleştirin. Büyük veya kalıcı farklar güvenilmez bir sensöre işaret edebilir.";
+"postProcessingCurveAdjustmentWarning" = "Eğri Ayarı, glikoz değerlerinin ölçeklenmesini değiştiren gelişmiş bir özelliktir. Yalnızca Ölçek ve Vurgu ayarlarının okumalarınızı nasıl etkilediğini anlıyorsanız etkinleştirin.";
+"postProcessingGlucoseSmoothingWarning" = "Glikoz Yumuşatma, sensör okumalarındaki sıçramaları, gürültüyü ve dalgalanmaları azaltır ancak hızlı glikoz değişimlerini geciktirebilir veya hafifletebilir. Yalnızca okumalarınızı nasıl etkilediğini anlıyorsanız etkinleştirin. Yumuşatma, hatalı ölçen bir sensörü düzeltemez.";
+"postProcessingLargeOffsetWarning" = "Büyük glikoz ofseti. Glikoz sabitken parmak ucu ölçümüyle doğrulayın. Kalıcı büyük farklar güvenilmez bir sensöre işaret edebilir.";
+"postProcessingOffsetLimit" = "Ofset, ±%@ üst sınırını aşıyor. Bu ayarı uygulamak için ofseti azaltın.";
+"postProcessingOffsetAccessibility" = "Glikoz ofseti: %@";
+"postProcessingInvalidAdjustment" = "Ayar uygulanamadı. Ofset ve ölçek değerlerini kontrol edin.";
+
+"postProcessingAdjustmentUnavailableNativeCalibration" = "Bu CGM kendi kalibrasyonunu kullandığından ofset ve şekil ayarı kullanılamaz.";
+
+"postProcessingWarningAgreement" = "Yalnızca bu özelliği anlıyor ve etkinleştirmeyi kabul ediyorsanız Tamam’a dokunun.";
+
+"postProcessingPreviousReadings" = "Önceki Ölçümleri Yumuşat";
+"postProcessingPreviousReadingsFooter" = "Yeni ölçümler geldikçe grafikteki önceki ölçümleri yumuşatır. En son ölçüm bu işlemden etkilenmez.";
+"postProcessingLatestReading" = "En Son Ölçümü Yumuşat";
+"postProcessingLatestReadingFooter" = "Son 10–20 dakikanın ölçümlerini kullanarak en son glikoz ölçümündeki beklenmedik yükselişleri veya düşüşleri azaltır. Açıldığında yalnızca en son ölçümü etkiler.";
+"postProcessingLatestReadingOff" = "Kapalı";
+"postProcessingLatestReadingDisabled" = "En son ölçümü yumuşatma kapalı";
+"postProcessingLatestReadingWarning" = "En son ölçümü yumuşatmak gerçek glikoz değişimlerinin ekranda daha küçük ya da daha geç görünmesine neden olabilir ve glikoz uyarılarının ne zaman tetiklendiğini etkileyebilir. Diğer uygulamalar aynı ölçüm için farklı bir değer gösterebilir.";
+
+"postProcessingOffset" = "Ofset";
+"postProcessingCurve" = "Eğri";
+"postProcessingBoth" = "Her ikisi";
+"postProcessingOffsetAndCurve" = "Ofset ve eğri";
+"postProcessingMode" = "Mod";
+"postProcessingUnavailable" = "Kullanılamıyor";
+"postProcessingExpanded" = "Genişletildi";
+"postProcessingCollapsed" = "Daraltıldı";
+"postProcessingReferenceGlucose" = "Referans glikoz";
+"postProcessingEnterReferenceGlucose" = "Referans glikozu gir";
+"postProcessingDecrease" = "Azalt: %@";
+"postProcessingIncrease" = "Artır: %@";
+"postProcessingLight" = "Hafif";
+"postProcessingMedium" = "Orta";
+"postProcessingStrong" = "Güçlü";
+"postProcessingCurveShape" = "Şekil";
+"postProcessingOffsetBgCheckHint" = "Yakın zamanda yapılmış bir kan şekeri ölçümü önerilir";
+"postProcessingScaleBgCheckHint" = "Yakın zamanda yapılmış iki kan şekeri ölçümü önerilir";

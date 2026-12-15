@@ -25,13 +25,12 @@
 "alerttypesettingsview_givename" = "Alarm Name";
 
 /// when editing an alert type, field title for Snooze Period
-"alerttypesettingsview_defaultsnoozeperiod" = "Default Snooze Time (mins)";
+"alerttypesettingsview_defaultsnoozeperiod" = "Default Snooze Time";
 
 /// when editing an alert type, field title for Sound
 "alerttypesettingsview_sound" = "Sound";
 
 /// when editing an alert type, field title for Enabled
-"alerttypesettingsview_enabled" = "Enabled";
 
 /// 
 "alertTypeNoSound" = "No Sound";
@@ -50,3 +49,6 @@
 
 /// when editing an alert type, field title for Vibrate
 "alerttypesettingsview_vibrate" = "Vibrate";
+
+"alerttypesettingsview_repeatsound" = "Ponavljaj zvok";
+"alerttypesettingsview_previewalert" = "Predogled alarma";

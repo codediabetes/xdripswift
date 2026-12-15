@@ -126,7 +126,7 @@
 "stopSensorConfirmation" = "Are you sure you want to stop the sensor?";
 
 /// When user needs to enter sensor code, to start firefly sensor
-"enterSensorCode" = "If you don't know the sensor code use 0000 but be aware that you will need to manually calibrate before you get readings.";
+"enterSensorCode" = "Zeskanuj etykietę sensora lub wybierz zdjęcie, aby odczytać kod sensora.";
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 /////   Translation needed - remove this header after translation                       /////
@@ -155,7 +155,7 @@
 "sensorDuration" = "Sensor Duration";
 
 /// nightscout is not enabled
-"nightscoutURLMissing" = "Nightscout URL missing";
+"nightscoutURLMissing" = "URL missing";
 
 /// ask the user to disconnect and reconnect the sensor
 "reconnectLibreDataSource" = "Disconnect and reconnect Libre sensor";
@@ -165,3 +165,167 @@
 
 /// no data source is enabled or connected
 "noDataSourceConnected" = "No CGM data source connected";
+
+"postProcessingFiveMinuteReadings" = "5-minute readings";
+"postProcessingAlgorithm" = "Algorithm";
+"sensorLifetimeRemainingFormat" = "Pozostało %@";
+"postProcessingAlgorithmSavitzkyGolay" = "Savitzky-Golay";
+"postProcessingAlgorithmSavitzkyGolayDescription" = "Filtr Hampela najpierw ogranicza wpływ pojedynczych wartości odstających. Następnie filtr Savitzky’ego-Golaya wygładza krzywą, zachowując ogólny kształt jej szczytów i dolin.";
+
+"sensorManagementNoiseTitle" = "Szum sensora";
+"sensorManagementNoiseShortTerm" = "Ostatnie 30 minut";
+"sensorManagementNoiseLongTerm" = "Ostatnie 4 godziny";
+"sensorManagementNoiseCollecting" = "Zbieranie danych";
+"sensorManagementNoiseLow" = "Niski";
+"sensorManagementNoiseElevated" = "Podwyższony";
+"sensorManagementNoiseVeryHigh" = "Bardzo wysoki";
+"sensorManagementNoiseExtreme" = "Ekstremalny";
+"sensorManagementNoiseFlatline" = "Sensor prawdopodobnie uległ awarii.";
+"sensorNoiseWarningExtremeTitle" = "Ekstremalny szum sensora";
+"sensorNoiseWarningPersistentTitle" = "Utrzymujący się szum sensora";
+"sensorNoiseWarningFlatlineTitle" = "Sygnał sensora jest płaski";
+"sensorNoiseHistoryTitle" = "Historia szumu";
+"sensorNoiseHistoryCurrentTitle" = "Bieżące pomiary";
+"sensorNoiseHistoryChartTitle" = "Szum w czasie";
+"sensorNoiseHistoryRangeTitle" = "Zakres czasu";
+"sensorNoiseHistoryDayRange" = "1d";
+"sensorNoiseHistoryThreeDayRange" = "3 dni";
+"sensorNoiseHistoryWeekRange" = "7 dni";
+"sensorNoiseHistoryAllRange" = "Wszystko";
+"sensorNoiseHistoryShortCompact" = "30 min";
+"sensorNoiseHistoryLongCompact" = "4 godz.";
+"sensorNoiseHistoryLoading" = "Tworzenie historii sensora";
+"sensorNoiseHistoryNoDataTitle" = "Za mało danych o szumie";
+"sensorNoiseHistoryNoDataMessage" = "Wykres pojawi się po zebraniu wystarczającej liczby odczytów sensora.";
+"sensorNoiseHistoryChartAccessibility" = "Wykres historii szumu sensora";
+"pumpBattery" = "Bateria";
+"pumpReservoir" = "Zbiornik";
+"sensorManagementSessionLifetime" = "Elapsed / Remaining";
+"sensorManagementSessionDetails" = "Session Details";
+"sensorManagementCalibrationOpenTitle" = "Calibration Details";
+"sensorManagementCGMType" = "CGM Type";
+"sensorManagementLastCalibration" = "Ostatnia";
+"sensorManagementStatusActive" = "Sensor Active";
+"sensorManagementStarted" = "Started";
+"sensorManagementEnds" = "Ends";
+"sensorHealthPersistentNoiseTitle" = "Bardzo wysoki szum sensora";
+"sensorHealthPersistentNoiseGuidance" = "Bardzo wysoki szum od 12 godzin. Rozważ wymianę sensora, jeśli problem nie ustąpi.";
+"sensorHealthFlatlineTitle" = "Sygnał sensora jest płaski";
+"sensorHealthFlatlineGuidance" = "Brak zmian od 30 min. Możliwa awaria lub wygaśnięcie sensora.";
+"sensorHealthTemporaryIssueTitle" = "Tymczasowy problem z sensorem";
+"sensorHealthTemporaryIssueGuidance" = "Tymczasowy problem z sensorem od 3 godzin. Sprawdź glukometrem i postępuj zgodnie z zaleceniami producenta.";
+"sensorHealthSensorFailedTitle" = "Awaria sensora";
+"sensorHealthSensorFailedGuidance" = "Zgłoszono awarię sensora. Wymień sensor.";
+"sensorHealthTransmitterFailedTitle" = "Awaria nadajnika";
+"sensorHealthTransmitterFailedGuidance" = "Zgłoszono awarię nadajnika. Sprawdź go lub wymień.";
+"connectingToCGM" = "Łączenie z CGM...";
+"reconnectingToCGM" = "Ponowne łączenie z CGM...";
+
+/* Dexcom G6 sensor-label scanning */
+"scanWithCamera" = "Skanuj aparatem";
+"manuallyEnterSensorCode" = "Wprowadź kod ręcznie";
+"dexcomG6ManualSensorCodeMessage" = "Wprowadź czterocyfrowy kod kalibracyjny z etykiety sensora.";
+"chooseSensorLabelPhoto" = "Wybierz zdjęcie";
+"readingSensorLabel" = "Odczytywanie etykiety sensora...";
+"scanSensorLabel" = "Skanuj etykietę sensora";
+"sensorCodeScannerGuidance" = "Umieść Data Matrix wewnątrz ramki.";
+"sensorCodeScannerTorch" = "Latarka";
+"cameraAccessRequired" = "Wymagany dostęp do aparatu";
+"cameraAccessRequiredMessage" = "Zezwól na dostęp do aparatu w Ustawieniach, wpisz kod ręcznie lub wybierz zdjęcie.";
+"openSettings" = "Otwórz Ustawienia";
+"cameraUnavailable" = "Aparat niedostępny";
+"cameraUnavailableMessage" = "Wpisz kod sensora ręcznie lub wybierz zdjęcie.";
+"sensorInformationTitle" = "Informacje o sensorze";
+"sensorLotNumber" = "Numer partii";
+"sensorSerialNumberMetadata" = "Numer seryjny sensora";
+"sensorLabelReviewFooter" = "Sprawdź swój wybór i ewentualne dane z etykiety, a następnie stuknij Kontynuuj.";
+"sensorLabelScanFailed" = "Nie odczytano etykiety sensora";
+"multipleSensorLabelsFound" = "Zdjęcie zawiera więcej niż jedną etykietę sensora. Wybierz zdjęcie z jedną etykietą.";
+"noSensorLabelFound" = "Na zdjęciu nie znaleziono prawidłowej etykiety sensora Dexcom G6.";
+"invalidSensorLabelFound" = "Znaleziono kod Data Matrix, ale nie był on prawidłową etykietą sensora Dexcom G6.";
+"sensorLabelPhotoUnreadable" = "Nie można odczytać wybranego zdjęcia.";
+"sensorCodeMetadata" = "Kod sensora";
+"scannedSensorLabelCode" = "Kod zeskanowanej etykiety";
+"noCodeSensorSessionValue" = "0000 (Sesja bez kodu)";
+"sensorCodeUnknown" = "Nieznany";
+
+"sensorManagementCalibrationInProgress" = "Kalibracja w toku...";
+"sensorManagementCalibrationQueued" = "W kolejce";
+"sensorManagementCalibrationSent" = "Wysłano, oczekiwanie na odpowiedź";
+"sensorManagementCalibrationSentShort" = "Wysłano";
+"sensorManagementCalibrationCompletedShort" = "Zakończono";
+"sensorManagementCalibrationRejectedShort" = "Odrzucono";
+"sensorManagementCalibrationErrorShort" = "Błąd";
+"sensorManagementCalibrationProcessing" = "Przetwarzanie";
+"sensorManagementCalibrationCompletedHigh" = "Zakończono, wysoka pewność";
+"sensorManagementCalibrationCompletedLow" = "Zakończono, niska pewność";
+"sensorManagementCalibrationRejectedFormat" = "Odrzucono: %@";
+"sensorManagementCalibrationNotPermitted" = "Kalibracja niedozwolona";
+"sensorManagementCalibrationNotPermittedNote" = "Nadajnik obecnie nie zezwala na kalibrację.";
+"sensorManagementCalibrationRejectedRange" = "Wartość poza zakresem";
+"sensorManagementCalibrationRejectedTime" = "Nieprawidłowy czas kalibracji";
+"sensorManagementCalibrationRejectedDuplicate" = "Już wprowadzono";
+"sensorManagementCalibrationRejectedBounds" = "Sprawdzanie granic nie powiodło się";
+"sensorManagementCalibrationRejectedUnknown" = "Nieznany powód";
+"sensorManufactureDate" = "Data produkcji";
+"sensorExpirationDate" = "Data ważności";
+"sensorManagementWaitingForSensorStart" = "Oczekiwanie na uruchomienie sensora";
+"sensorManagementTransmitterExpiredTitle" = "Transmiter wygasł";
+"sensorManagementTransmitterExpiredMessage" = "Ten transmiter wygasł. Nie można rozpocząć nowej sesji sensora.";
+"sensorManagementAnubisRestartSuggestion" = "Uruchom ponownie transmiter Anubis przed próbą rozpoczęcia nowej sesji sensora.";
+"sensorManagementStatusWarmingUp" = "Rozgrzewanie";
+"sensorCodeContinue" = "Kontynuuj";
+"useWithoutSensorCode" = "Użyj bez kodu";
+"noSensorCode" = "Brak kodu (0000)";
+"dexcomG7SelectSensorCodeMessage" = "Zeskanuj bieżący aplikator lub wybierz zdjęcie, aby odczytać czterocyfrowy kod parowania. Sprawdź wybrany kod, a następnie stuknij Kontynuuj.";
+"noSensorCodeSelectedTitle" = "Kontynuować bez kodu sensora?";
+"noSensorCodeSelectedMessage" = "Jeśli w nadajniku działa już sesja sensora, aplikacja użyje jej z dotychczasowymi wymaganiami dotyczącymi kalibracji.\n\nRozpoczęcie nowej sesji bez kodu wymaga kalibracji po rozgrzewaniu, a następnie okresowo. Wyłączenie przypomnienia o kalibracji w aplikacji nie znosi tych wymagań.";
+"showHideGlucoseChartTitle" = "Wykres";
+"manualSensorCodeEntryFooter" = "Jeśli nie możesz zeskanować etykiety ani użyć zdjęcia, wpisz czterocyfrowy kod ręcznie.";
+"useWithoutSensorCodeFooter" = "Jeśli nie masz kodu lub chcesz użyć sesji sensora już działającej w nadajniku, wybierz Użyj bez kodu.";
+
+// Glucose adjustment safety and separate curve controls
+"postProcessingAdjustment" = "Korekta glukozy";
+"postProcessingSmoothing" = "Wygładzanie glukozy";
+"postProcessingCurveAdjustment" = "Korekta krzywej";
+"postProcessingEnableGlucoseAdjustment" = "Włączyć korektę glukozy?";
+"postProcessingEnableCurveAdjustment" = "Włączyć korektę krzywej?";
+"postProcessingEnableGlucoseSmoothing" = "Włączyć wygładzanie glukozy?";
+"postProcessingGlucoseAdjustmentWarning" = "Korekta glukozy dodaje lub odejmuje stałe przesunięcie od odczytów sensora. Włącz ją dopiero po potwierdzeniu stałej różnicy względem pomiarów z palca przy stabilnej glukozie. Duże lub utrzymujące się różnice mogą wskazywać na niewiarygodny sensor.";
+"postProcessingCurveAdjustmentWarning" = "Korekta krzywej to zaawansowana funkcja zmieniająca skalowanie wartości glukozy. Włącz ją tylko wtedy, gdy rozumiesz wpływ skali i akcentowania na odczyty.";
+"postProcessingGlucoseSmoothingWarning" = "Wygładzanie glukozy ogranicza skoki, szum i wahania odczytów sensora, ale może opóźniać lub łagodzić szybkie zmiany glukozy. Włącz je tylko wtedy, gdy rozumiesz jego wpływ na odczyty. Wygładzanie nie naprawi niedokładnego sensora.";
+"postProcessingLargeOffsetWarning" = "Duże przesunięcie glukozy. Sprawdź pomiarem z palca przy stabilnej glukozie. Utrzymujące się duże różnice mogą wskazywać na niewiarygodny sensor.";
+"postProcessingOffsetLimit" = "Przesunięcie przekracza maksimum ±%@. Zmniejsz je, aby zastosować korektę.";
+"postProcessingOffsetAccessibility" = "Przesunięcie glukozy: %@";
+"postProcessingInvalidAdjustment" = "Nie można zastosować korekty. Sprawdź przesunięcie i skalę.";
+
+"postProcessingAdjustmentUnavailableNativeCalibration" = "Korekta przesunięcia i kształtu jest niedostępna, ponieważ ten CGM używa własnej kalibracji.";
+
+"postProcessingWarningAgreement" = "Wybierz OK tylko wtedy, gdy rozumiesz tę funkcję i zgadzasz się ją włączyć.";
+
+"postProcessingPreviousReadings" = "Wygładzaj poprzednie odczyty";
+"postProcessingPreviousReadingsFooter" = "Wygładza poprzednie odczyty na wykresie po otrzymaniu nowych. Nie wpływa na najnowszy odczyt.";
+"postProcessingLatestReading" = "Wygładzaj najnowszy odczyt";
+"postProcessingLatestReadingFooter" = "Łagodzi niespodziewane wzrosty lub spadki w najnowszym odczycie glukozy na podstawie odczytów z ostatnich 10–20 minut. Po włączeniu wpływa tylko na najnowszy odczyt.";
+"postProcessingLatestReadingOff" = "Wył.";
+"postProcessingLatestReadingDisabled" = "Wygładzanie najnowszego odczytu wyłączone";
+"postProcessingLatestReadingWarning" = "Wygładzanie najnowszego odczytu może osłabić lub opóźnić wyświetlanie rzeczywistych zmian glukozy i wpłynąć na moment wyzwolenia alertów. Inne aplikacje mogą wyświetlać inną wartość dla tego samego odczytu.";
+
+"postProcessingOffset" = "Przesunięcie";
+"postProcessingCurve" = "Krzywa";
+"postProcessingBoth" = "Oba";
+"postProcessingOffsetAndCurve" = "Przesunięcie i krzywa";
+"postProcessingMode" = "Tryb";
+"postProcessingUnavailable" = "Niedostępne";
+"postProcessingExpanded" = "Rozwinięte";
+"postProcessingCollapsed" = "Zwinięte";
+"postProcessingReferenceGlucose" = "Glukoza referencyjna";
+"postProcessingEnterReferenceGlucose" = "Wprowadź glukozę referencyjną";
+"postProcessingDecrease" = "Zmniejsz: %@";
+"postProcessingIncrease" = "Zwiększ: %@";
+"postProcessingLight" = "Lekkie";
+"postProcessingMedium" = "Średnie";
+"postProcessingStrong" = "Silne";
+"postProcessingCurveShape" = "Kształt";
+"postProcessingOffsetBgCheckHint" = "Zalecany jeden niedawny pomiar glikemii";
+"postProcessingScaleBgCheckHint" = "Zalecane dwa niedawne pomiary glikemii";

@@ -1,5 +1,6 @@
 "common_Ok" = "OK";
 "common_cancel" = "Annuleren";
+"common_close" = "Sluiten";
 "common_mgdl" = "mg/dL";
 "common_mmol" = "mmol/L";
 "common_bloodglucoseunit" = "Bloedglucose Eenheid";
@@ -14,6 +15,9 @@
 "common_minute" = "min";
 "common_day" = "dag";
 "common_days" = "dagen";
+"common_landscape_showAGPChartData" = "AGP-grafiekgegevens tonen:";
+"common_landscape_comparisonDays" = "%d dagen";
+"common_landscape_comparisonNone" = "Geen";
 "common_today" = "Vandaag";
 "common_week" = "week";
 "common_hourshort" = "u";
@@ -29,7 +33,6 @@
 "white" = "wit";
 "yellow" = "geel";
 "name" = "Naam";
-"WiFi" = "WiFi";
 "on" = "An";
 "off" = "Uit";
 "delete" = "Verwijder";
@@ -44,7 +47,6 @@
 "common_statistics_inRange" = "In Bereik";
 "common_statistics_high" = "Hoog";
 "common_statistics_average" = "Gemiddelde";
-"common_statistics_a1c" = "HbA1c";
 "common_statistics_cv" = "CV";
 "common_dontshowagain" = "Toon niet opnieuw";
 
@@ -57,3 +59,95 @@
 
 /// the words in user range
 "common_statistics_userRange" = "User Range";
+"common_statistics_title" = "Statistieken";
+"common_statistics_period" = "Periode";
+"common_statistics_summary" = "Samenvatting";
+"common_statistics_trends" = "Trends";
+"common_statistics_daily" = "Dagelijks";
+"common_statistics_report" = "Rapport";
+"common_statistics_section" = "Sectie";
+"common_statistics_timeInRange" = "Tijd binnen Bereik";
+"common_statistics_timeInTightRange" = "Tijd binnen Strak Bereik";
+"common_statistics_averageGlucose" = "Gemiddelde glucose";
+"common_statistics_gmi" = "GMI";
+"common_statistics_cgmEstimate" = "CGM-schatting";
+"common_statistics_dataCapture" = "Gegevensdekking";
+"common_statistics_targetLessThanOrEqual" = "Doel <=%@";
+"common_statistics_targetGreaterThanOrEqual" = "Doel >=%@";
+"common_statistics_ambulatoryGlucoseProfile" = "Ambulant Glucoseprofiel";
+"common_statistics_insufficientAGPData" = "Onvoldoende gegevens voor AGP-percentielgrafiek";
+"common_statistics_insufficientData" = "Onvoldoende gegevens";
+"common_statistics_gmiTrend" = "GMI-trend";
+"common_statistics_threeDay" = "Elke 3 dagen";
+"common_statistics_weekly" = "Wekelijks";
+"common_statistics_cvTrend" = "CV-trend";
+"common_statistics_dailyPattern" = "Dagpatroon";
+"common_statistics_averageFormat" = "Gemiddeld %@";
+"common_statistics_dailyPatternFooter" = "Balken tonen het dagelijkse percentage binnen %@. De stippellijn markeert het klinische doel van 70%%.";
+"common_statistics_dailySummary" = "Dagsamenvatting";
+"common_statistics_bestDay" = "Beste Dag";
+"common_statistics_mostLow" = "Meeste Laag";
+"common_statistics_mostHigh" = "Meeste Hoog";
+"common_statistics_noDataTitle" = "Geen Statistieken Beschikbaar";
+"common_statistics_noDataMessage" = "Er zijn niet genoeg opgeslagen CGM-gegevens voor deze periode.";
+"common_report_generateTitle" = "Rapport Genereren";
+"common_report_generatingStatus" = "Klinisch rapport wordt gegenereerd...";
+"common_report_generationFailedTitle" = "Rapport genereren mislukt";
+"common_report_patientName" = "Naam Patiënt";
+"common_report_patientNamePlaceholder" = "Naam patiënt";
+"common_report_patientID" = "Patiënt-ID";
+"common_report_patientIDPlaceholder" = "Medisch dossier / patiënt-ID";
+"common_report_notSet" = "Niet Ingesteld";
+"common_report_patientSection" = "Patiënt";
+"common_report_patientFooter" = "Patiëntgegevens worden lokaal op dit apparaat opgeslagen en in de rapportkop afgedrukt.";
+"common_report_period" = "Rapportperiode";
+"common_report_paperSize" = "Papierformaat";
+"common_report_language" = "Taal";
+"common_report_passwordToOpen" = "Wachtwoord om te Openen";
+"common_report_none" = "Geen";
+"common_report_options" = "Rapportopties";
+"common_report_willBePasswordProtected" = "Rapport wordt met een wachtwoord beveiligd";
+"common_report_willNotBePasswordProtected" = "Rapport wordt niet met een wachtwoord beveiligd";
+"common_report_passwordFieldPlaceholder" = "Wachtwoord om PDF te openen";
+"common_report_passwordConfirmationPlaceholder" = "Voer het wachtwoord opnieuw in";
+"common_report_passwordFooter" = "Dit wachtwoord wordt alleen gebruikt voor de volgende gegenereerde PDF en wordt niet opgeslagen.";
+"common_report_notEnoughData" = "Onvoldoende gegevens";
+"common_report_unableToPrepareTitle" = "Kan rapport niet voorbereiden";
+"common_report_shareAccessibility" = "Rapport Delen";
+"common_report_periodTitleFormat" = "%d-daags rapport";
+"common_report_patientPeriodTitleFormat" = "%@ - %@";
+"common_report_passwordProtectionOpenError" = "De rapport-PDF kon niet worden geopend voor wachtwoordbeveiliging.";
+"common_report_passwordProtectionWriteError" = "De wachtwoordbeveiligde rapport-PDF kon niet worden gemaakt.";
+"common_statistics_averageTDD" = "Gem. TDD";
+"common_statistics_averageCarbs" = "Gem. koolhydraten";
+"common_statistics_tempBasalDelta" = "Tijdelijke basaal-delta";
+"common_statistics_waitingForGlucoseData" = "Wachten op glucosegegevens...";
+
+// Local therapy accessibility
+"therapy.estimatedIOB" = "Geschatte actieve insuline";
+"therapy.estimatedCOB" = "Geschatte actieve koolhydraten";
+
+/* Actions for leaving an editor with unsaved changes. */
+"common_unsavedChanges" = "Niet-opgeslagen wijzigingen";
+"common_save" = "Opslaan";
+"common_discardChanges" = "Wijzigingen verwerpen";
+"common_back" = "Terug";
+
+// Live Activity sensor warm-up
+"common_sensorWarmingUp" = "Sensor warmt op";
+"common_sensorWarmupUntilFormat" = "Tot %@";
+"common_sensorWarmupComplete" = "Opwarmen voltooid";
+"common_sensorWaitingForReading" = "Wachten op eerste meting…";
+
+"common_statistics_a1c" = "HbA1c";
+
+"common_statistics_estimatedA1cTrend" = "Trend geschatte HbA1c";
+
+"common_statistics_estimatedA1c" = "Geschatte HbA1c";
+
+/* Switch title when the surrounding screen or section identifies the feature */
+"common_enable" = "Inschakelen";
+
+/* Status label, including Direct to Watch in Advanced Settings. */
+"common_enabled" = "Ingeschakeld";
+"common_disabled" = "Uitgeschakeld";

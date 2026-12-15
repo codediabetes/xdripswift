@@ -1,4 +1,10 @@
 "alertsettingsview_screentitle" = "Uyarılar";
+"alerts_snooze_high_title" = "Yüksek";
+"alerts_snooze_very_high_title" = "Çok Yüksek";
+"alerts_snooze_low_title" = "Düşük";
+"alerts_snooze_very_low_title" = "Çok Düşük";
+"alerts_snooze_fast_drop_title" = "Hızlı Düşme";
+"alerts_snooze_fast_rise_title" = "Hızlı Yükselme";
 "alertssettingsview_screentitle" = "Uyarı Düzenle";
 "alerts_highalerttitle" = "Yüksek Uyarı";
 "alerts_veryhighalerttitle" = "Çok Yüksek Uyarı";
@@ -16,3 +22,11 @@
 "confirmdeletionalert" = "Uyarıyı Sil?";
 "alerts_fastdrop" = "Hızlı Düşme Uyarısı";
 "alerts_fastrise" = "Hızlı Yükselme Uyarısı";
+
+/* Optional one-off sensor expiry reminders. */
+"sensorExpiry.endingSoon" = "Sensör Yakında Sona Erecek";
+"sensorExpiry.expectedExpiry" = "Sensörün Beklenen Bitişi";
+"sensorExpiry.hoursBefore" = "Bitişten önceki saat";
+"sensorExpiry.hoursHelp" = "1 ile 48 arasında bir tam saat sayısı girin.";
+"sensorExpiry.endingSoonBody" = "Sensörünüzün kullanım ömrünün %@ tarihinde sona ermesi bekleniyor.";
+"sensorExpiry.expectedExpiryBody" = "Sensörünüz beklenen bitiş zamanına ulaştı (%@).";

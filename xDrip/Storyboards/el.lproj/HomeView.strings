@@ -36,7 +36,7 @@
 "success" = "Επιτυχία";
 "failed" = "Απέτυχε";
 "dexcomBatteryTooLow" = "Η μπαταρία του πομπού είναι πολύ χαμηλή!";
-"enterSensorCode" = "εάν δεν έχετε κωδικό αισθητήρα χρησιμοποιήστε 0000, αλλά να γνωρίζετε ότι δεν θα λάβετε μετρήσεις μέχρι να βαθμονομήσετε";
+"enterSensorCode" = "Σαρώστε την ετικέτα του αισθητήρα ή επιλέξτε μια φωτογραφία για να διαβάσετε τον κωδικό του αισθητήρα.";
 "stopSensorConfirmation" = "Είστε βέβαιοι ότι θέλετε να σταματήσετε τον αισθητήρα;";
 
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,7 +59,7 @@
 "sensorDuration" = "Sensor Duration";
 
 /// nightscout is not enabled
-"nightscoutURLMissing" = "Nightscout URL missing";
+"nightscoutURLMissing" = "URL missing";
 
 /// ask the user to disconnect and reconnect the sensor
 "reconnectLibreDataSource" = "Disconnect and reconnect Libre sensor";
@@ -69,3 +69,167 @@
 
 /// no data source is enabled or connected
 "noDataSourceConnected" = "No CGM data source connected";
+
+"postProcessingFiveMinuteReadings" = "5-minute readings";
+"postProcessingAlgorithm" = "Algorithm";
+"sensorLifetimeRemainingFormat" = "Απομένουν %@";
+"postProcessingAlgorithmSavitzkyGolay" = "Savitzky-Golay";
+"postProcessingAlgorithmSavitzkyGolayDescription" = "Ένα φίλτρο Hampel περιορίζει πρώτα τις μεμονωμένες ακραίες τιμές. Στη συνέχεια, το Savitzky-Golay εξομαλύνει την καμπύλη διατηρώντας το γενικό σχήμα των κορυφών και των κοιλάδων.";
+
+"sensorManagementNoiseTitle" = "Θόρυβος αισθητήρα";
+"sensorManagementNoiseShortTerm" = "Τελευταία 30 λεπτά";
+"sensorManagementNoiseLongTerm" = "Τελευταίες 4 ώρες";
+"sensorManagementNoiseCollecting" = "Συλλογή δεδομένων";
+"sensorManagementNoiseLow" = "Χαμηλός";
+"sensorManagementNoiseElevated" = "Αυξημένος";
+"sensorManagementNoiseVeryHigh" = "Πολύ υψηλός";
+"sensorManagementNoiseExtreme" = "Ακραίος";
+"sensorManagementNoiseFlatline" = "Ο αισθητήρας πιθανότατα απέτυχε.";
+"sensorNoiseWarningExtremeTitle" = "Ακραίος θόρυβος αισθητήρα";
+"sensorNoiseWarningPersistentTitle" = "Επίμονος θόρυβος αισθητήρα";
+"sensorNoiseWarningFlatlineTitle" = "Το σήμα του αισθητήρα είναι επίπεδο";
+"sensorNoiseHistoryTitle" = "Ιστορικό θορύβου";
+"sensorNoiseHistoryCurrentTitle" = "Τρέχουσες μετρήσεις";
+"sensorNoiseHistoryChartTitle" = "Θόρυβος με την πάροδο του χρόνου";
+"sensorNoiseHistoryRangeTitle" = "Χρονικό εύρος";
+"sensorNoiseHistoryDayRange" = "1d";
+"sensorNoiseHistoryThreeDayRange" = "3 ημ.";
+"sensorNoiseHistoryWeekRange" = "7 ημ.";
+"sensorNoiseHistoryAllRange" = "Όλα";
+"sensorNoiseHistoryShortCompact" = "30 λεπ.";
+"sensorNoiseHistoryLongCompact" = "4 ώρ.";
+"sensorNoiseHistoryLoading" = "Δημιουργία ιστορικού αισθητήρα";
+"sensorNoiseHistoryNoDataTitle" = "Δεν υπάρχουν ακόμη αρκετά δεδομένα θορύβου";
+"sensorNoiseHistoryNoDataMessage" = "Το γράφημα θα εμφανιστεί αφού συλλεχθούν αρκετές ενδείξεις αισθητήρα.";
+"sensorNoiseHistoryChartAccessibility" = "Γράφημα ιστορικού θορύβου αισθητήρα";
+"pumpBattery" = "Μπαταρία";
+"pumpReservoir" = "Δεξαμενή";
+"sensorManagementSessionLifetime" = "Elapsed / Remaining";
+"sensorManagementSessionDetails" = "Session Details";
+"sensorManagementCalibrationOpenTitle" = "Calibration Details";
+"sensorManagementCGMType" = "CGM Type";
+"sensorManagementLastCalibration" = "Τελευταία";
+"sensorManagementStatusActive" = "Sensor Active";
+"sensorManagementStarted" = "Started";
+"sensorManagementEnds" = "Ends";
+"sensorHealthPersistentNoiseTitle" = "Πολύ υψηλός θόρυβος αισθητήρα";
+"sensorHealthPersistentNoiseGuidance" = "Πολύ υψηλός θόρυβος για 12 ώρες. Εξετάστε την αντικατάσταση του αισθητήρα αν συνεχιστεί.";
+"sensorHealthFlatlineTitle" = "Το σήμα του αισθητήρα είναι επίπεδο";
+"sensorHealthFlatlineGuidance" = "Σταθερές μετρήσεις για 30 λεπτά. Πιθανή βλάβη ή λήξη αισθητήρα.";
+"sensorHealthTemporaryIssueTitle" = "Προσωρινό πρόβλημα αισθητήρα";
+"sensorHealthTemporaryIssueGuidance" = "Προσωρινό πρόβλημα αισθητήρα για 3 ώρες. Ελέγξτε με μετρητή και ακολουθήστε τις οδηγίες του κατασκευαστή.";
+"sensorHealthSensorFailedTitle" = "Αποτυχία αισθητήρα";
+"sensorHealthSensorFailedGuidance" = "Αναφέρθηκε αποτυχία αισθητήρα. Αντικαταστήστε τον αισθητήρα.";
+"sensorHealthTransmitterFailedTitle" = "Αποτυχία πομπού";
+"sensorHealthTransmitterFailedGuidance" = "Αναφέρθηκε αποτυχία πομπού. Ελέγξτε ή αντικαταστήστε τον.";
+"connectingToCGM" = "Σύνδεση με το CGM...";
+"reconnectingToCGM" = "Επανασύνδεση με το CGM...";
+
+/* Dexcom G6 sensor-label scanning */
+"scanWithCamera" = "Σάρωση με κάμερα";
+"manuallyEnterSensorCode" = "Μη αυτόματη εισαγωγή κωδικού";
+"dexcomG6ManualSensorCodeMessage" = "Εισαγάγετε τον τετραψήφιο κωδικό βαθμονόμησης από την ετικέτα του αισθητήρα.";
+"chooseSensorLabelPhoto" = "Επιλογή φωτογραφίας";
+"readingSensorLabel" = "Ανάγνωση ετικέτας αισθητήρα...";
+"scanSensorLabel" = "Σάρωση ετικέτας αισθητήρα";
+"sensorCodeScannerGuidance" = "Τοποθετήστε το Data Matrix μέσα στο πλαίσιο.";
+"sensorCodeScannerTorch" = "Φακός";
+"cameraAccessRequired" = "Απαιτείται πρόσβαση στην κάμερα";
+"cameraAccessRequiredMessage" = "Επιτρέψτε την πρόσβαση στην κάμερα στις Ρυθμίσεις, εισαγάγετε τον κωδικό χειροκίνητα ή επιλέξτε φωτογραφία.";
+"openSettings" = "Άνοιγμα Ρυθμίσεων";
+"cameraUnavailable" = "Η κάμερα δεν είναι διαθέσιμη";
+"cameraUnavailableMessage" = "Εισαγάγετε τον κωδικό αισθητήρα χειροκίνητα ή επιλέξτε φωτογραφία.";
+"sensorInformationTitle" = "Πληροφορίες αισθητήρα";
+"sensorLotNumber" = "Αριθμός παρτίδας";
+"sensorSerialNumberMetadata" = "Σειριακός αριθμός αισθητήρα";
+"sensorLabelReviewFooter" = "Ελέγξτε την επιλογή σας και τυχόν πληροφορίες της ετικέτας και πατήστε Συνέχεια.";
+"sensorLabelScanFailed" = "Η ετικέτα αισθητήρα δεν διαβάστηκε";
+"multipleSensorLabelsFound" = "Η φωτογραφία περιέχει περισσότερες από μία ετικέτες αισθητήρα. Επιλέξτε φωτογραφία με μία ετικέτα.";
+"noSensorLabelFound" = "Δεν βρέθηκε έγκυρη ετικέτα αισθητήρα Dexcom G6 στη φωτογραφία.";
+"invalidSensorLabelFound" = "Βρέθηκε Data Matrix, αλλά δεν ήταν έγκυρη ετικέτα αισθητήρα Dexcom G6.";
+"sensorLabelPhotoUnreadable" = "Δεν ήταν δυνατή η ανάγνωση της επιλεγμένης φωτογραφίας.";
+"sensorCodeMetadata" = "Κωδικός αισθητήρα";
+"scannedSensorLabelCode" = "Κωδικός σαρωμένης ετικέτας";
+"noCodeSensorSessionValue" = "0000 (Συνεδρία χωρίς κωδικό)";
+"sensorCodeUnknown" = "Άγνωστος";
+
+"sensorManagementCalibrationInProgress" = "Βαθμονόμηση σε εξέλιξη...";
+"sensorManagementCalibrationQueued" = "Σε αναμονή";
+"sensorManagementCalibrationSent" = "Στάλθηκε, αναμονή απάντησης";
+"sensorManagementCalibrationSentShort" = "Στάλθηκε";
+"sensorManagementCalibrationCompletedShort" = "Ολοκληρώθηκε";
+"sensorManagementCalibrationRejectedShort" = "Απορρίφθηκε";
+"sensorManagementCalibrationErrorShort" = "Σφάλμα";
+"sensorManagementCalibrationProcessing" = "Επεξεργασία";
+"sensorManagementCalibrationCompletedHigh" = "Ολοκληρώθηκε, υψηλή αξιοπιστία";
+"sensorManagementCalibrationCompletedLow" = "Ολοκληρώθηκε, χαμηλή αξιοπιστία";
+"sensorManagementCalibrationRejectedFormat" = "Απορρίφθηκε: %@";
+"sensorManagementCalibrationNotPermitted" = "Η βαθμονόμηση δεν επιτρέπεται";
+"sensorManagementCalibrationNotPermittedNote" = "Ο πομπός δεν επιτρέπει βαθμονόμηση αυτή τη στιγμή.";
+"sensorManagementCalibrationRejectedRange" = "Τιμή εκτός ορίων";
+"sensorManagementCalibrationRejectedTime" = "Μη έγκυρη ώρα βαθμονόμησης";
+"sensorManagementCalibrationRejectedDuplicate" = "Έχει ήδη εισαχθεί";
+"sensorManagementCalibrationRejectedBounds" = "Αποτυχία ελέγχου ορίων";
+"sensorManagementCalibrationRejectedUnknown" = "Άγνωστη αιτία";
+"sensorManufactureDate" = "Ημερομηνία κατασκευής";
+"sensorExpirationDate" = "Ημερομηνία λήξης";
+"sensorManagementWaitingForSensorStart" = "Αναμονή έναρξης αισθητήρα";
+"sensorManagementTransmitterExpiredTitle" = "Ο πομπός έχει λήξει";
+"sensorManagementTransmitterExpiredMessage" = "Αυτός ο πομπός έχει λήξει. Δεν είναι δυνατή η έναρξη νέας συνεδρίας αισθητήρα.";
+"sensorManagementAnubisRestartSuggestion" = "Επανεκκινήστε τον πομπό Anubis πριν προσπαθήσετε να ξεκινήσετε νέα συνεδρία αισθητήρα.";
+"sensorManagementStatusWarmingUp" = "Προθέρμανση";
+"sensorCodeContinue" = "Συνέχεια";
+"useWithoutSensorCode" = "Χρήση χωρίς κωδικό";
+"noSensorCode" = "Χωρίς κωδικό (0000)";
+"dexcomG7SelectSensorCodeMessage" = "Σαρώστε τον τρέχοντα εφαρμογέα ή επιλέξτε μια φωτογραφία για να διαβάσετε τον τετραψήφιο κωδικό σύζευξης. Ελέγξτε τον επιλεγμένο κωδικό και πατήστε Συνέχεια.";
+"noSensorCodeSelectedTitle" = "Συνέχεια χωρίς κωδικό αισθητήρα;";
+"noSensorCodeSelectedMessage" = "Αν εκτελείται ήδη μια συνεδρία αισθητήρα στον πομπό, η εφαρμογή θα χρησιμοποιήσει αυτή τη συνεδρία με τις υπάρχουσες απαιτήσεις βαθμονόμησης.\n\nΗ έναρξη νέας συνεδρίας χωρίς κωδικό απαιτεί βαθμονομήσεις μετά την προθέρμανση και περιοδικά στη συνέχεια. Η απενεργοποίηση της υπενθύμισης βαθμονόμησης της εφαρμογής δεν καταργεί αυτές τις απαιτήσεις.";
+"showHideGlucoseChartTitle" = "Γράφημα";
+"manualSensorCodeEntryFooter" = "Αν δεν μπορείτε να σαρώσετε την ετικέτα ή να χρησιμοποιήσετε μια φωτογραφία, εισαγάγετε τον τετραψήφιο κωδικό χειροκίνητα.";
+"useWithoutSensorCodeFooter" = "Αν δεν έχετε τον κωδικό ή θέλετε να χρησιμοποιήσετε μια συνεδρία αισθητήρα που ήδη εκτελείται στον πομπό, επιλέξτε Χρήση χωρίς κωδικό.";
+
+// Glucose adjustment safety and separate curve controls
+"postProcessingAdjustment" = "Προσαρμογή γλυκόζης";
+"postProcessingSmoothing" = "Εξομάλυνση γλυκόζης";
+"postProcessingCurveAdjustment" = "Προσαρμογή καμπύλης";
+"postProcessingEnableGlucoseAdjustment" = "Ενεργοποίηση προσαρμογής γλυκόζης;";
+"postProcessingEnableCurveAdjustment" = "Ενεργοποίηση προσαρμογής καμπύλης;";
+"postProcessingEnableGlucoseSmoothing" = "Ενεργοποίηση εξομάλυνσης γλυκόζης;";
+"postProcessingGlucoseAdjustmentWarning" = "Η προσαρμογή γλυκόζης προσθέτει ή αφαιρεί μια σταθερή μετατόπιση από τις ενδείξεις του αισθητήρα. Ενεργοποιήστε την μόνο αφού επιβεβαιώσετε σταθερή διαφορά με μετρήσεις από το δάχτυλο όταν η γλυκόζη είναι σταθερή. Μεγάλες ή επίμονες διαφορές μπορεί να υποδηλώνουν αναξιόπιστο αισθητήρα.";
+"postProcessingCurveAdjustmentWarning" = "Η προσαρμογή καμπύλης είναι μια προηγμένη λειτουργία που αλλάζει την κλιμάκωση των τιμών γλυκόζης. Ενεργοποιήστε την μόνο αν κατανοείτε πώς η κλίμακα και η έμφαση επηρεάζουν τις ενδείξεις σας.";
+"postProcessingGlucoseSmoothingWarning" = "Η εξομάλυνση γλυκόζης μειώνει τα άλματα, τον θόρυβο και τις διακυμάνσεις στις ενδείξεις του αισθητήρα, αλλά μπορεί να καθυστερήσει ή να μετριάσει τις γρήγορες αλλαγές γλυκόζης. Ενεργοποιήστε την μόνο αν κατανοείτε την επίδρασή της στις ενδείξεις σας. Η εξομάλυνση δεν μπορεί να διορθώσει έναν ανακριβή αισθητήρα.";
+"postProcessingLargeOffsetWarning" = "Μεγάλη μετατόπιση γλυκόζης. Επιβεβαιώστε με μέτρηση από το δάχτυλο όταν η γλυκόζη είναι σταθερή. Επίμονες μεγάλες διαφορές μπορεί να υποδηλώνουν αναξιόπιστο αισθητήρα.";
+"postProcessingOffsetLimit" = "Η μετατόπιση υπερβαίνει το μέγιστο ±%@. Μειώστε τη για να εφαρμόσετε την προσαρμογή.";
+"postProcessingOffsetAccessibility" = "Μετατόπιση γλυκόζης: %@";
+"postProcessingInvalidAdjustment" = "Δεν ήταν δυνατή η εφαρμογή της προσαρμογής. Ελέγξτε τη μετατόπιση και την κλίμακα.";
+
+"postProcessingAdjustmentUnavailableNativeCalibration" = "Η προσαρμογή μετατόπισης και σχήματος δεν είναι διαθέσιμη, επειδή αυτό το CGM χρησιμοποιεί εγγενή βαθμονόμηση.";
+
+"postProcessingWarningAgreement" = "Πατήστε «OK» μόνο αν κατανοείτε αυτή τη λειτουργία και συμφωνείτε να την ενεργοποιήσετε.";
+
+"postProcessingPreviousReadings" = "Εξομάλυνση προηγούμενων μετρήσεων";
+"postProcessingPreviousReadingsFooter" = "Εξομαλύνει τις προηγούμενες μετρήσεις στο γράφημα καθώς λαμβάνονται νέες. Η πιο πρόσφατη μέτρηση δεν επηρεάζεται.";
+"postProcessingLatestReading" = "Εξομάλυνση πιο πρόσφατης μέτρησης";
+"postProcessingLatestReadingFooter" = "Μετριάζει απρόσμενες αυξήσεις ή πτώσεις στην πιο πρόσφατη μέτρηση γλυκόζης με βάση τις μετρήσεις των τελευταίων 10–20 λεπτών. Όταν είναι ενεργή, επηρεάζει μόνο την πιο πρόσφατη μέτρηση.";
+"postProcessingLatestReadingOff" = "Ανενεργό";
+"postProcessingLatestReadingDisabled" = "Η εξομάλυνση της πιο πρόσφατης μέτρησης είναι ανενεργή";
+"postProcessingLatestReadingWarning" = "Η εξομάλυνση της πιο πρόσφατης μέτρησης μπορεί να μετριάσει ή να καθυστερήσει την εμφάνιση πραγματικών αλλαγών στη γλυκόζη και να επηρεάσει πότε ενεργοποιούνται οι ειδοποιήσεις γλυκόζης. Άλλες εφαρμογές ενδέχεται να εμφανίζουν διαφορετική τιμή για την ίδια μέτρηση.";
+
+"postProcessingOffset" = "Μετατόπιση";
+"postProcessingCurve" = "Καμπύλη";
+"postProcessingBoth" = "Και τα δύο";
+"postProcessingOffsetAndCurve" = "Μετατόπιση και καμπύλη";
+"postProcessingMode" = "Λειτουργία";
+"postProcessingUnavailable" = "Μη διαθέσιμο";
+"postProcessingExpanded" = "Αναπτυγμένο";
+"postProcessingCollapsed" = "Συμπτυγμένο";
+"postProcessingReferenceGlucose" = "Γλυκόζη αναφοράς";
+"postProcessingEnterReferenceGlucose" = "Εισαγωγή γλυκόζης αναφοράς";
+"postProcessingDecrease" = "Μείωση: %@";
+"postProcessingIncrease" = "Αύξηση: %@";
+"postProcessingLight" = "Ήπια";
+"postProcessingMedium" = "Μέτρια";
+"postProcessingStrong" = "Ισχυρή";
+"postProcessingCurveShape" = "Σχήμα";
+"postProcessingOffsetBgCheckHint" = "Συνιστάται μία πρόσφατη μέτρηση σακχάρου";
+"postProcessingScaleBgCheckHint" = "Συνιστώνται δύο πρόσφατες μετρήσεις σακχάρου";

@@ -28,3 +28,16 @@
 
 /// filter the treatments by type
 "treatments_filterTreatmentsLabel" = "Filter";
+"treatments_automaticBasal" = "Samodejni bazal";
+
+/* Section heading when choosing a new treatment type. */
+"treatments_treatmentType" = "Vrsta zdravljenja";
+
+/* Long-acting basal injection entry */
+"treatments_basalInjection" = "Bazalni inzulin (injekcija)";
+"treatments_insulinDescription" = "Vrsta inzulina";
+"treatments_insulinDescriptionPlaceholder" = "npr. Tresiba";
+"treatments_invalidBasalInjectionValueMessage" = "Vnesite več kot 0 in največ 150 enot v korakih po 0,5.";
+
+/* Footer shown when a new basal injection is prefilled from the previous entry. */
+"treatments_basalInjectionCopiedFooter" = "Količina in vrsta bazalnega inzulina sta bili kopirani iz prejšnjega vnosa";

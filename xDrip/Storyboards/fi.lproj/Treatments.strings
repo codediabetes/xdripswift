@@ -24,3 +24,16 @@
 
 /// filter the treatments by type
 "treatments_filterTreatmentsLabel" = "Filter";
+"treatments_automaticBasal" = "Automaattinen basaali";
+
+/* Section heading when choosing a new treatment type. */
+"treatments_treatmentType" = "Hoidon tyyppi";
+
+/* Long-acting basal injection entry */
+"treatments_basalInjection" = "Perusinsuliini (pistos)";
+"treatments_insulinDescription" = "Insuliinityyppi";
+"treatments_insulinDescriptionPlaceholder" = "esim. Tresiba";
+"treatments_invalidBasalInjectionValueMessage" = "Anna yli 0 ja enintään 150 yksikköä 0,5 yksikön välein.";
+
+/* Footer shown when a new basal injection is prefilled from the previous entry. */
+"treatments_basalInjectionCopiedFooter" = "Perusinsuliinin määrä ja tyyppi on kopioitu edellisestä merkinnästä";

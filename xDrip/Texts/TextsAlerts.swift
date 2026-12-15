@@ -3,6 +3,18 @@ import Foundation
 /// all texts for Alerts related texts (texts in notifications, etc.) and Alert Settings Views related texts
 class Texts_Alerts {
     static private let filename = "Alerts"
+    static let sensorEndingSoon = NSLocalizedString("sensorExpiry.endingSoon", tableName: filename, bundle: .main, value: "Sensor Ending Soon", comment: "Sensor expiry reminder")
+
+    static let sensorExpectedExpiry = NSLocalizedString("sensorExpiry.expectedExpiry", tableName: filename, bundle: .main, value: "Expected Sensor Expiry", comment: "Sensor expiry reminder")
+
+    static let hoursBeforeExpiry = NSLocalizedString("sensorExpiry.hoursBefore", tableName: filename, bundle: .main, value: "Hours before expiry", comment: "Sensor expiry reminder")
+
+    static let sensorExpiryHoursHelp = NSLocalizedString("sensorExpiry.hoursHelp", tableName: filename, bundle: .main, value: "Enter a whole number from 1 to 48 hours.", comment: "Sensor expiry reminder")
+
+    static let sensorEndingSoonBody = NSLocalizedString("sensorExpiry.endingSoonBody", tableName: filename, bundle: .main, value: "Your sensor is expected to reach the end of its lifetime on %@.", comment: "Sensor expiry reminder")
+
+    static let sensorExpectedExpiryBody = NSLocalizedString("sensorExpiry.expectedExpiryBody", tableName: filename, bundle: .main, value: "Your sensor has reached its expected expiry time (%@).", comment: "Sensor expiry reminder")
+
     
     // MARK:- Body Text in the alerts
     static let highAlertTitle: String = {
@@ -20,9 +32,48 @@ class Texts_Alerts {
     static let veryLowAlertTitle: String = {
         return NSLocalizedString("alerts_verylowalerttitle", tableName: filename, bundle: Bundle.main, value: "Very Low Alarm", comment: "When very low alert rises, this is the start of the text shown in the title of the alert notification, also in alert settings list, for the name of the alert")
     }()
+
+    // Concise titles used only by the large snooze presentation.
+    static let highSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_high_title", tableName: filename, bundle: Bundle.main, value: "High", comment: "Concise high alarm title shown in the large snooze screen")
+    }()
+
+    static let veryHighSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_very_high_title", tableName: filename, bundle: Bundle.main, value: "Very High", comment: "Concise very high alarm title shown in the large snooze screen")
+    }()
+
+    static let lowSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_low_title", tableName: filename, bundle: Bundle.main, value: "Low", comment: "Concise low alarm title shown in the large snooze screen")
+    }()
+
+    static let veryLowSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_very_low_title", tableName: filename, bundle: Bundle.main, value: "Very Low", comment: "Concise very low alarm title shown in the large snooze screen")
+    }()
+
+    static let fastDropSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_fast_drop_title", tableName: filename, bundle: Bundle.main, value: "Fast Drop", comment: "Concise fast drop alarm title shown in the large snooze screen")
+    }()
+
+    static let fastRiseSnoozeTitle: String = {
+        return NSLocalizedString("alerts_snooze_fast_rise_title", tableName: filename, bundle: Bundle.main, value: "Fast Rise", comment: "Concise fast rise alarm title shown in the large snooze screen")
+    }()
     
     static let missedReadingAlertTitle: String = {
         return NSLocalizedString("alerts_missedreadingalerttitle", tableName: filename, bundle: Bundle.main, value: "Missed Readings", comment: "When Missed reading alert happens, this is the title of the alert notification, also in alert settings list, for the name of the alert")
+    }()
+
+    static let notLoopingAlertTitle: String = {
+        return NSLocalizedString("alerts_notloopingalerttitle", tableName: filename, bundle: Bundle.main, value: "Not Looping", comment: "When the OS-AID loop has not completed a recent cycle, this is the title of the alert notification and the alert settings list title")
+    }()
+
+    static let sensorTransmitterFailureAlertTitle: String = {
+        return NSLocalizedString(
+            "alerts_sensortransmitterfailure",
+            tableName: filename,
+            bundle: Bundle.main,
+            value: "Sensor/Transmitter Failure",
+            comment: "Alarm settings title for a terminal failure reported by the active sensor or transmitter"
+        )
     }()
     
     static let calibrationNeededAlertTitle: String = {

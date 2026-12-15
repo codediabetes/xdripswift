@@ -52,31 +52,69 @@ struct XDripWidgetAttributes: ActivityAttributes {
         var eventStartDate: Date = Date()
         var warnUserToOpenApp: Bool = true
         var liveActivityType: LiveActivityType
+        // Keep this optional so an activity started before the preference existed still decodes.
+        var carPlayLiveActivityType: CarPlayLiveActivityType?
         var dataSourceDescription: String
         var followerPatientName: String?
+        var sensorNoiseStateRawValue: Int?
+        // optional so existing activities without warm-up information still decode
+        var sensorWarmupEndDate: Date?
+        var sensorWarmupConfirmationUntil: Date?
+
+        var isWaitingForSensorReading: Bool {
+            guard let endDate = sensorWarmupEndDate, let validUntil = sensorWarmupConfirmationUntil else { return false }
+            let now = Date()
+            return endDate <= now && now < validUntil
+        }
+
+        var showsSensorWarmupStatus: Bool {
+            isSensorWarmingUp || isWaitingForSensorReading
+        }
+
+        var isSensorWarmingUp: Bool {
+            sensorWarmupEndDate.map { $0 > Date() } ?? false
+        }
         
-        var deviceStatusCreatedAt: Date?
-        var deviceStatusLastLoopDate: Date?
+        var aidStatus: AIDStatus?
+        var therapyMetrics: TherapyMetricsSnapshot? = nil
+        // Optional so activities created before this preference still decode with metrics enabled.
+        var showIOBCOB: Bool? = nil
+        var resolvedTherapyMetrics: TherapyMetricsSnapshot { therapyMetrics ?? .external(aidStatus) }
+        var showsTherapyMetrics: Bool { showIOBCOB != false && resolvedTherapyMetrics.hasVisibleMetrics }
 
         var bgUnitString: String {
             isMgDl ? Texts_Common.mgdl : Texts_Common.mmol
         }
         /// the latest bg reading
         var bgValueInMgDl: Double? {
-            bgReadingValues[0]
+            bgReadingValues.first
         }
         /// the latest bg reading date
         var bgReadingDate: Date? {
-            bgReadingDates[0]
+            bgReadingDates.first
         }
 
-        init(bgReadingValues: [Double], bgReadingDates: [Date], isMgDl: Bool, slopeOrdinal: Int, deltaValueInUserUnit: Double?, urgentLowLimitInMgDl: Double, lowLimitInMgDl: Double, highLimitInMgDl: Double, urgentHighLimitInMgDl: Double, liveActivityType: LiveActivityType, dataSourceDescription: String? = "", followerPatientName: String? = nil, deviceStatusCreatedAt: Date?, deviceStatusLastLoopDate: Date?) {
-        
-            self.bgReadingFloats = bgReadingValues.map(Float16.init)
+        // Compare content independently of the activity identity, which the manager tracks separately.
+        // This copy is never sent to ActivityKit; the published state keeps its real timestamps.
+        var publicationValue: Self {
+            var value = self
+            value.eventStartDate = .distantPast
+            value.therapyMetrics = therapyMetrics?.publicationValue
+            return value
+        }
 
-            let firstDate = bgReadingDates.last ?? .now
+        var publicationRefreshDates: [Date] {
+            companionPublicationRefreshDates(readingDate: bgReadingDate, aidStatus: aidStatus, therapyMetrics: therapyMetrics)
+                + [sensorWarmupEndDate, sensorWarmupConfirmationUntil].compactMap { $0 }
+        }
+
+        init(bgReadingValues: [Double], bgReadingDates: [Date], isMgDl: Bool, slopeOrdinal: Int, deltaValueInUserUnit: Double?, urgentLowLimitInMgDl: Double, lowLimitInMgDl: Double, highLimitInMgDl: Double, urgentHighLimitInMgDl: Double, liveActivityType: LiveActivityType, carPlayLiveActivityType: CarPlayLiveActivityType? = nil, dataSourceDescription: String? = "", followerPatientName: String? = nil, sensorNoiseStateRawValue: Int? = nil, aidStatus: AIDStatus?, therapyMetrics: TherapyMetricsSnapshot? = nil) {
+            let readings = Array(zip(bgReadingValues, bgReadingDates))
+            self.bgReadingFloats = readings.map { Float16($0.0) }
+
+            let firstDate = readings.last?.1 ?? .now
             self.firstDate = firstDate
-            self.secondsSinceFirstDate = bgReadingDates.map { UInt16(truncatingIfNeeded: Int($0.timeIntervalSince(firstDate))) }
+            self.secondsSinceFirstDate = readings.map { UInt16(truncatingIfNeeded: Int($0.1.timeIntervalSince(firstDate))) }
             
             self.isMgDl = isMgDl
             self.slopeOrdinal = slopeOrdinal
@@ -86,11 +124,36 @@ struct XDripWidgetAttributes: ActivityAttributes {
             self.highLimitInMgDl = highLimitInMgDl
             self.urgentHighLimitInMgDl = urgentHighLimitInMgDl            
             self.liveActivityType = liveActivityType
+            self.carPlayLiveActivityType = carPlayLiveActivityType
             self.dataSourceDescription = dataSourceDescription ?? ""
             self.followerPatientName = followerPatientName
+            self.sensorNoiseStateRawValue = sensorNoiseStateRawValue
             
-            self.deviceStatusCreatedAt = deviceStatusCreatedAt
-            self.deviceStatusLastLoopDate = deviceStatusLastLoopDate
+            self.aidStatus = aidStatus
+            self.therapyMetrics = therapyMetrics
+        }
+
+        /// Reduces chart history until the encoded state fits safely below ActivityKit's payload limit.
+        func limitedForActivityPayload(maximumEncodedBytes: Int) -> ContentState {
+            var limitedState = self
+            let maximumDescriptionCharacters = 80
+
+            limitedState.dataSourceDescription = String(limitedState.dataSourceDescription.prefix(maximumDescriptionCharacters))
+            if let followerPatientName = limitedState.followerPatientName {
+                limitedState.followerPatientName = String(followerPatientName.prefix(maximumDescriptionCharacters))
+            }
+
+            while limitedState.bgReadingFloats.count > 2 {
+                let encodedByteCount = (try? JSONEncoder().encode(limitedState).count) ?? Int.max
+                guard encodedByteCount > maximumEncodedBytes else { break }
+
+                // remove only the oldest chart point so payload limiting cannot alter the cadence
+                // of the remaining history or remove the current reading.
+                limitedState.bgReadingFloats.removeLast()
+                limitedState.secondsSinceFirstDate.removeLast()
+            }
+
+            return limitedState
         }
         
         /// returns blood glucose value as a string in the user-defined measurement unit. Will check and display also high, low and error texts as required.
@@ -204,37 +267,33 @@ struct XDripWidgetAttributes: ActivityAttributes {
                 return ""
             }
         }
-                
-        func deviceStatusColor() -> Color? {
-            if let lastLoopDate = deviceStatusLastLoopDate, let createdAt = deviceStatusCreatedAt {
-                if lastLoopDate > .now.addingTimeInterval(-ConstantsHomeView.loopShowWarningAfterMinutes) {
-                    return .green
-                } else if lastLoopDate > .now.addingTimeInterval(-ConstantsHomeView.loopShowNoDataAfterMinutes) {
-                    return .green
-                } else if createdAt > .now.addingTimeInterval(-ConstantsHomeView.loopShowNoDataAfterMinutes) {
-                    return .yellow
-                } else {
-                    return .red
-                }
-            } else {
+
+        func sensorNoiseIndicatorColor() -> Color? {
+            switch sensorNoiseStateRawValue {
+            case 0:
+                return Color(.systemGray)
+            case 1:
+                return .green
+            case 2:
+                return .yellow
+            case 3:
+                return .orange
+            case 4, 5:
+                return .red
+            default:
                 return nil
             }
         }
+                
+        func deviceStatusColor() -> Color? {
+            aidStatus?.presentation().color
+        }
         
-        func deviceStatusIconImage() -> Image? {
-            if let lastLoopDate = deviceStatusLastLoopDate, let createdAt = deviceStatusCreatedAt {
-                if lastLoopDate > .now.addingTimeInterval(-ConstantsHomeView.loopShowWarningAfterMinutes) {
-                    return Image(systemName: "checkmark.circle.fill")
-                } else if lastLoopDate > .now.addingTimeInterval(-ConstantsHomeView.loopShowNoDataAfterMinutes) {
-                    return Image(systemName: "checkmark.circle")
-                } else if createdAt > .now.addingTimeInterval(-ConstantsHomeView.loopShowNoDataAfterMinutes) {
-                    return Image(systemName: "questionmark.circle")
-                } else {
-                    return Image(systemName: "exclamationmark.circle")
-                }
-            } else {
-                return nil
-            }
+        /// Use the common AID renderer so this surface inherits the same symbol weight as the app.
+        /// Keep a missing symbol absent so checking states do not imply an active loop.
+        func deviceStatusIconImage() -> AIDStatusSymbolImage? {
+            guard let symbol = aidStatus?.presentation().symbol else { return nil }
+            return AIDStatusSymbolImage(symbol: symbol)
         }
     }
 }

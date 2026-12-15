@@ -28,3 +28,16 @@
 
 /// filter the treatments by type
 "treatments_filterTreatmentsLabel" = "Filter";
+"treatments_automaticBasal" = "Automatisk basal";
+
+/* Section heading when choosing a new treatment type. */
+"treatments_treatmentType" = "Behandlingstyp";
+
+/* Long-acting basal injection entry */
+"treatments_basalInjection" = "Basal (injektion)";
+"treatments_insulinDescription" = "Insulintyp";
+"treatments_insulinDescriptionPlaceholder" = "t.ex. Tresiba";
+"treatments_invalidBasalInjectionValueMessage" = "Ange mer än 0 och högst 150 enheter, i steg om 0,5.";
+
+/* Footer shown when a new basal injection is prefilled from the previous entry. */
+"treatments_basalInjectionCopiedFooter" = "Mängden och typen av basalinsulin har kopierats från föregående registrering";
